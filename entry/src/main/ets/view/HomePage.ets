@@ -1,6 +1,7 @@
-import { ViewGoodsModel } from '../viewmodel/ViewGoodsModel'
+import { ViewGoodsModel } from '../viewmodel/ViewModel'
 import { CategoryModel } from '../model/CategoryModel'
 import { GoodsModel } from '../model/GoodsModel'
+import { SwiperModel } from '../model/SwiperModel'
 
 const Bg_color: ResourceColor[] = ['#4A90D9', '#E84E4E', '#34B7A7']
 
@@ -10,28 +11,34 @@ export struct HomePage {
 
   build() {
     Scroll() {
-      Column({space:10}) {
+      Column({ space: 10 }) {
         //  轮播图区域
         Swiper() {
-
+          ForEach(this.viewmodel.banner, (i: SwiperModel, index: number) => {
+            this.banner(i)
+          })
         }
+        .width('90%')
+        .margin({ bottom: 5, top: 10 })
+        .autoPlay(true)
+        .interval(3000)
 
         Grid() {
-          ForEach(this.viewmodel.categories, (i: CategoryModel,index:number) => {
+          ForEach(this.viewmodel.categories, (i: CategoryModel, index: number) => {
             GridItem() {
-              this.categories(i,index)
+              this.categories(i, index)
             }
           })
         }
         .width('95%')
         .borderRadius(8)
         // .height(100)
-        .padding({top:10,bottom:10})
+        .padding({ top: 10, bottom: 10 })
         .backgroundColor('#fff')
-        .margin({bottom:5,top:5})
+        .margin({ bottom: 5, top: 5 })
         .columnsTemplate('1fr 1fr 1fr 1fr')
 
-        Text('精选商品').width('100%').fontSize(22).fontWeight(500).padding({left:15,top:10,bottom:10})
+        Text('精选商品').width('100%').fontSize(22).fontWeight(500).padding({ left: 15, top: 10, bottom: 10 })
 
         Grid() {
           ForEach(this.viewmodel.goods, (i: GoodsModel, index: number) => {
@@ -49,9 +56,9 @@ export struct HomePage {
   }
 
   @Builder
-  categories(i: CategoryModel,index:number) {
+  categories(i: CategoryModel, index: number) {
 
-    Column({space:5}) {
+    Column({ space: 5 }) {
       SymbolGlyph(i.symbol)
         .backgroundColor(Bg_color[(index ?? 0) % Bg_color.length])
         .fontColor(['#fff'])
@@ -62,7 +69,6 @@ export struct HomePage {
     }
     .width('100%')
     .padding(5)
-
 
   }
 
@@ -86,14 +92,31 @@ export struct HomePage {
         Text(`￥${i.price}`).fontSize(12)
       }
       .width('90%')
-      .padding({top:5})
+      .padding({ top: 5 })
       .alignItems(HorizontalAlign.Start)
     }
     .width('95%')
     .borderRadius(8)
     .height(200)
-    .padding({top:10,bottom:10})
+    .padding({ top: 10, bottom: 10 })
     .backgroundColor('#fff')
-    .margin({bottom:5,top:5})
+    .margin({ bottom: 5, top: 5 })
+  }
+
+  @Builder
+  banner(i: SwiperModel) {
+    Stack(){
+      Image(i.image)
+        .borderRadius(8)
+      Text(i.alt)
+        .fontColor(Color.Blue)
+        .fontSize(24)
+        .align(Alignment.BottomStart)
+        .padding(10)
+        .width('100%')
+        .height('100%')
+    }
+    .width('100%')
+    .height(200)
   }
 }

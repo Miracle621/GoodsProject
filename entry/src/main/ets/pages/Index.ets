@@ -1,5 +1,5 @@
 import { HomePage } from '../view/HomePage'
-import { ViewGoodsModel } from '../viewmodel/ViewGoodsModel'
+import { ViewGoodsModel } from '../viewmodel/ViewModel'
 
 interface TabItem {
   id: number

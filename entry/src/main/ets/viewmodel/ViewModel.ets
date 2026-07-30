@@ -1,12 +1,12 @@
 import { GoodsModel } from '../model/GoodsModel'
 import { CategoryModel } from '../model/CategoryModel'
-
+import { SwiperModel } from '../model/SwiperModel'
 
 @ObservedV2
 export class ViewGoodsModel {
   @Trace goods: GoodsModel[] = []
   @Trace categories: CategoryModel[] = []
-
+  @Trace banner:SwiperModel[] = []
   constructor() {
     this.initData()
   }
@@ -29,6 +29,12 @@ export class ViewGoodsModel {
       new CategoryModel('家居生活', $r('sys.symbol.sofa_fill')),
       new CategoryModel('美食生鲜', $r('sys.symbol.fork_knife_fill')),
       new CategoryModel('更多优惠', $r('sys.symbol.ticket_fill')),
+    ]
+
+    this.banner = [
+      new SwiperModel('1',$rawfile('147316745_p0_master1200.jpg'),'好物优选'),
+      new SwiperModel('2',$rawfile('147309614_p0_master1200.jpg'),'品质保障'),
+      new SwiperModel('3',$rawfile('147255542_p0_master1200.jpg'),'价格实惠'),
     ]
   }
 }
