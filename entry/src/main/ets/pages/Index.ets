@@ -1,8 +1,5 @@
-// const TabIndexHome = 0
-// const TabIndexCategory = 0
-// const TabIndexCart = 0
-// const TabIndexProfile = 0
-
+import { HomePage } from '../view/HomePage'
+import { ViewGoodsModel } from '../viewmodel/ViewGoodsModel'
 
 interface TabItem {
   id: number
@@ -17,27 +14,35 @@ const tabItem: TabItem[] = [
   { id: 3, name: '我的', icon: $r('sys.symbol.person') }
 ]
 
+
 @Entry
 @ComponentV2
 struct Index {
   private navStack: NavPathStack = new NavPathStack()
   @Local CurrentTabIndex: number = 0
+  @Local MainGoodsModel: ViewGoodsModel = new ViewGoodsModel()
 
   build() {
     Navigation(this.navStack) {
       Tabs({ barPosition: BarPosition.End, index: $$this.CurrentTabIndex }) {
         ForEach(tabItem, (item: TabItem) => {
           TabContent() {
-            Text(item.name)
+            if (item.id === 0) {
+              HomePage({ viewmodel: this.MainGoodsModel })
+            } else  {
+              Text(item.name+" 尚未开发")
+            }
           }
-          .tabBar(this.ButtomTab(item))
+          .tabBar(this.TabItem(item))
         })
       }
     }
+    //  通过当前选中的索引 this.CurrentTabIndex 来访问对应项的 name 属性
+    .title(tabItem[this.CurrentTabIndex].name)
   }
 
   @Builder
-  ButtomTab(item:TabItem) {
+  TabItem(item: TabItem) {
     Column() {
       SymbolGlyph(item.icon)
         .fontSize(22)
