@@ -39,6 +39,8 @@ struct Index {
     }
     //  通过当前选中的索引 this.CurrentTabIndex 来访问对应项的 name 属性
     .title(tabItem[this.CurrentTabIndex].name)
+    .titleMode(NavigationTitleMode.Mini)
+    .hideBackButton(true)
   }
 
   @Builder
@@ -47,11 +49,11 @@ struct Index {
       SymbolGlyph(item.icon)
         .fontSize(22)
         .fontColor([this.CurrentTabIndex === item.id ? $r('sys.color.ohos_id_color_toolbar_icon_actived') :
-          $r('sys.color.gray_01')])
+          $r('sys.color.ohos_id_color_text_tertiary')])
       Text(item.name)
         .fontSize(22)
         .fontColor(this.CurrentTabIndex === item.id ? $r('sys.color.ohos_id_color_toolbar_icon_actived') :
-          $r('sys.color.gray_01'))
+          $r('sys.color.ohos_id_color_text_tertiary'))
     }
   }
 }
