@@ -1,0 +1,99 @@
+import { ViewGoodsModel } from '../viewmodel/ViewGoodsModel'
+import { CategoryModel } from '../model/CategoryModel'
+import { GoodsModel } from '../model/GoodsModel'
+
+const Bg_color: ResourceColor[] = ['#4A90D9', '#E84E4E', '#34B7A7']
+
+@ComponentV2
+export struct HomePage {
+  @Param viewmodel: ViewGoodsModel = new ViewGoodsModel()
+
+  build() {
+    Scroll() {
+      Column({space:10}) {
+        //  轮播图区域
+        Swiper() {
+
+        }
+
+        Grid() {
+          ForEach(this.viewmodel.categories, (i: CategoryModel,index:number) => {
+            GridItem() {
+              this.categories(i,index)
+            }
+          })
+        }
+        .width('95%')
+        .borderRadius(8)
+        // .height(100)
+        .padding({top:10,bottom:10})
+        .backgroundColor('#fff')
+        .margin({bottom:5,top:5})
+        .columnsTemplate('1fr 1fr 1fr 1fr')
+
+        Text('精选商品').width('100%').fontSize(22).fontWeight(500).padding({left:15,top:10,bottom:10})
+
+        Grid() {
+          ForEach(this.viewmodel.goods, (i: GoodsModel, index: number) => {
+            GridItem() {
+              this.goods(i, index)
+            }
+          })
+        }
+        .columnsTemplate('1fr 1fr')
+      }
+    }
+    .scrollBar(BarState.Off)
+    .backgroundColor($r('sys.color.color_sidebarcontainer_sub_bg'))
+
+  }
+
+  @Builder
+  categories(i: CategoryModel,index:number) {
+
+    Column({space:5}) {
+      SymbolGlyph(i.symbol)
+        .backgroundColor(Bg_color[(index ?? 0) % Bg_color.length])
+        .fontColor(['#fff'])
+        .padding(10)
+        .borderRadius('50%')
+      Text(i.name)
+        .fontSize(12)
+    }
+    .width('100%')
+    .padding(5)
+
+
+  }
+
+  @Builder
+  goods(i: GoodsModel, index: number) {
+    Column() {
+      Column() {
+        Text(i.name)
+          .fontColor('#fff')
+          .fontWeight(600)
+          .fontSize(26)
+      }
+      .justifyContent(FlexAlign.Center)
+      .width('90%')
+      .height(150)
+      .backgroundColor(Bg_color[(index ?? 0) % Bg_color.length])
+      .borderRadius(8)
+
+      Column() {
+        Text(i.name).fontSize(13).fontColor($r('sys.color.ohos_id_color_text_primary'))
+        Text(`￥${i.price}`).fontSize(12)
+      }
+      .width('90%')
+      .padding({top:5})
+      .alignItems(HorizontalAlign.Start)
+    }
+    .width('95%')
+    .borderRadius(8)
+    .height(200)
+    .padding({top:10,bottom:10})
+    .backgroundColor('#fff')
+    .margin({bottom:5,top:5})
+  }
+}
