@@ -52,15 +52,17 @@ struct Index {
     //  通过当前选中的索引 this.CurrentTabIndex 来访问对应项的 name 属性
     .title(tabItem[this.CurrentTabIndex].name)
     .titleMode(NavigationTitleMode.Mini)
-    .navDestination((name: string) => {
-      if (name === 'SettingPage') {
-        return this.SettingDestination()
-      } else if (name === 'AboutPage') {
-        return this.AboutDestination()
-      }
-      return null
-    })
+    .navDestination(this.pageMap)
     .hideBackButton(true)
+  }
+
+  @Builder
+  pageMap(name: string) {
+    if (name === 'SettingPage') {
+      this.SettingDestination()
+    } else if (name === 'AboutPage') {
+      this.AboutDestination()
+    }
   }
 
   @Builder
