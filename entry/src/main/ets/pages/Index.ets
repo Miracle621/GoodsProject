@@ -1,5 +1,5 @@
 import { HomePage } from '../view/HomePage'
-import { ViewGoodsModel } from '../viewmodel/ViewModel'
+import { ViewGoodsModel } from '../viewmodel/ViewHomeModel'
 
 interface TabItem {
   id: number
@@ -29,8 +29,12 @@ struct Index {
           TabContent() {
             if (item.id === 0) {
               HomePage({ viewmodel: this.MainGoodsModel })
-            } else  {
-              Text(item.name+" 尚未开发")
+            } else if (item.id === 1) {
+              Text(item.name + " 尚未开发")
+            } else if (item.id === 2) {
+              Text(item.name + " 尚未开发")
+            } else if (item.id === 3) {
+              Text(item.name + " 尚未开发")
             }
           }
           .tabBar(this.TabItem(item))
