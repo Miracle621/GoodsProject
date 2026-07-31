@@ -5,6 +5,7 @@ import { MineListModel, SettingListModel, AboutModel } from '../model/MineModel'
 @ComponentV2
 export struct MinePage {
   @Param viewmodel: ViewMineModel = new ViewMineModel()
+  @Param navStack: NavPathStack = new NavPathStack()
 
   build() {
     Scroll() {
@@ -67,6 +68,11 @@ export struct MinePage {
         .height(50)
         .padding({ left: 15, right: 15 })
         .backgroundColor('#fff')
+        .onClick(() => {
+          if (item.id === '4' && item.text === '设置') {
+            this.navStack.pushPath({ name: 'SettingPage' })
+          }
+        })
       })
     }
     .width('100%')

@@ -40,7 +40,7 @@ struct Index {
             } else if (item.id === 2) {
               Text(item.name + " 尚未开发")
             } else if (item.id === 3) {
-              MinePage({ viewmodel: this.viewMineModel })
+              MinePage({ viewmodel: this.viewMineModel, navStack: this.navStack })
             }
           }
           .tabBar(
