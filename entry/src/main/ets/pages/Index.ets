@@ -77,15 +77,11 @@ struct Index {
 
   @Builder
   SettingDestination() {
-    NavDestination() {
-      SettingPage({ viewmodel: this.viewMineModel, navStack: this.navStack })
-    }
+    SettingPage({ viewmodel: this.viewMineModel })
   }
 
   @Builder
   AboutDestination() {
-    NavDestination() {
-      AboutPage({ viewmodel: this.viewMineModel, navStack: this.navStack })
-    }
+    AboutPage({ viewmodel: this.viewMineModel })
   }
 }

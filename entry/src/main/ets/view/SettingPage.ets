@@ -4,17 +4,22 @@ import { SettingListModel } from '../model/MineModel'
 @ComponentV2
 export struct SettingPage {
   @Param viewmodel: ViewMineModel = new ViewMineModel()
-  @Param navStack: NavPathStack = new NavPathStack()
+  private navStack: NavPathStack = new NavPathStack()
 
   build() {
-    Scroll() {
-      Column({ space: 10 }) {
-        // 设置列表区域
-        this.settingListSection()
+    NavDestination() {
+      Scroll() {
+        Column({ space: 10 }) {
+          this.settingListSection()
+        }
       }
+      .scrollBar(BarState.Off)
+      .backgroundColor($r('sys.color.color_sidebarcontainer_sub_bg'))
     }
-    .scrollBar(BarState.Off)
-    .backgroundColor($r('sys.color.color_sidebarcontainer_sub_bg'))
+    .title('设置')
+    .onReady((ctx: NavDestinationContext) => {
+      this.navStack = ctx.pathStack
+    })
   }
 
   @Builder
@@ -26,7 +31,7 @@ export struct SettingPage {
             .fontSize(16)
             .fontColor($r('sys.color.ohos_id_color_text_primary'))
             .layoutWeight(1)
-          
+
           SymbolGlyph($r('sys.symbol.chevron_right'))
             .fontSize(16)
             .fontColor([$r('sys.color.ohos_id_color_text_tertiary')])
@@ -37,7 +42,6 @@ export struct SettingPage {
         .backgroundColor('#fff')
         .onClick(() => {
           if (item.id === '4') {
-            // 跳转到关于页面
             this.navStack.pushPath({ name: 'AboutPage' })
           }
         })

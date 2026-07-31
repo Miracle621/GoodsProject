@@ -4,17 +4,18 @@ import { AboutModel } from '../model/MineModel'
 @ComponentV2
 export struct AboutPage {
   @Param viewmodel: ViewMineModel = new ViewMineModel()
-  @Param navStack: NavPathStack = new NavPathStack()
 
   build() {
-    Scroll() {
-      Column({ space: 10 }) {
-        // 关于信息区域
-        this.aboutSection()
+    NavDestination() {
+      Scroll() {
+        Column({ space: 10 }) {
+          this.aboutSection()
+        }
       }
+      .scrollBar(BarState.Off)
+      .backgroundColor($r('sys.color.color_sidebarcontainer_sub_bg'))
     }
-    .scrollBar(BarState.Off)
-    .backgroundColor($r('sys.color.color_sidebarcontainer_sub_bg'))
+    .title('关于')
   }
 
   @Builder
@@ -26,12 +27,12 @@ export struct AboutPage {
             .fontSize(24)
             .fontColor([$r('sys.color.ohos_id_color_toolbar_icon_actived')])
             .margin({ right: 15 })
-          
+
           Column({ space: 2 }) {
             Text(item.text)
               .fontSize(16)
               .fontColor($r('sys.color.ohos_id_color_text_primary'))
-            
+
             Text(`版本 ${item.version_N}`)
               .fontSize(12)
               .fontColor($r('sys.color.ohos_id_color_text_secondary'))
