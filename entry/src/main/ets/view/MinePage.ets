@@ -8,7 +8,6 @@ export struct MinePage {
   @Param navStack: NavPathStack = new NavPathStack()
 
   build() {
-    Scroll() {
       Column({ space: 10 }) {
         // 用户资料区域
         this.profileSection()
@@ -16,27 +15,23 @@ export struct MinePage {
         // 功能列表区域
         this.listSection()
       }
-    }
-    .scrollBar(BarState.Off)
-    .backgroundColor($r('sys.color.color_sidebarcontainer_sub_bg'))
   }
 
   @Builder
   profileSection() {
-    Column({ space: 10 }) {
+    Row({ space: 10 }) {
       SymbolGlyph(this.viewmodel.profile.avatar)
         .fontSize(60)
-        .fontColor([$r('sys.color.ohos_id_color_toolbar_icon_actived')])
-      
+
       Text(this.viewmodel.profile.name)
         .fontSize(18)
         .fontWeight(600)
-        .fontColor($r('sys.color.ohos_id_color_text_primary'))
+        .fontColor('#000')
     }
+    .backgroundColor(Color.Gray)
     .width('100%')
-    .padding({ top: 30, bottom: 20 })
-    .backgroundColor('#fff')
-    .alignItems(HorizontalAlign.Center)
+    // .padding({ top: 30, bottom: 20 })
+    // .alignItems(HorizontalAlign.Center)
   }
 
   @Builder
