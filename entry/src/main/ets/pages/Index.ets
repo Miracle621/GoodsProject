@@ -54,9 +54,9 @@ struct Index {
     .titleMode(NavigationTitleMode.Mini)
     .navDestination((name: string) => {
       if (name === 'SettingPage') {
-        return SettingPage({ viewmodel: this.viewMineModel, navStack: this.navStack })
+        return this.SettingDestination()
       } else if (name === 'AboutPage') {
-        return AboutPage({ viewmodel: this.viewMineModel, navStack: this.navStack })
+        return this.AboutDestination()
       }
       return null
     })
@@ -67,13 +67,25 @@ struct Index {
   TabItem(item: TabItem) {
     Column() {
       SymbolGlyph(item.icon)
-      // .fontSize(22)
         .fontColor([this.CurrentTabIndex === item.id ? $r('sys.color.ohos_id_color_toolbar_icon_actived') :
           $r('sys.color.ohos_id_color_text_tertiary')])
       Text(item.name)
-      // .fontSize(22)
         .fontColor(this.CurrentTabIndex === item.id ? $r('sys.color.ohos_id_color_toolbar_icon_actived') :
           $r('sys.color.ohos_id_color_text_tertiary'))
+    }
+  }
+
+  @Builder
+  SettingDestination() {
+    NavDestination() {
+      SettingPage({ viewmodel: this.viewMineModel, navStack: this.navStack })
+    }
+  }
+
+  @Builder
+  AboutDestination() {
+    NavDestination() {
+      AboutPage({ viewmodel: this.viewMineModel, navStack: this.navStack })
     }
   }
 }
