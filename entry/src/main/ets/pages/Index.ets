@@ -1,5 +1,7 @@
 import { HomePage } from '../view/HomePage'
 import { MinePage } from '../view/MinePage'
+import { SettingPage } from '../view/SettingPage'
+import { AboutPage } from '../view/AboutPage'
 import { ViewGoodsModel } from '../viewmodel/ViewHomeModel'
 import { SymbolGlyphModifier } from '@kit.ArkUI'
 import { ViewMineModel } from '../viewmodel/ViewMineModel'
@@ -38,7 +40,7 @@ struct Index {
             } else if (item.id === 2) {
               Text(item.name + " 尚未开发")
             } else if (item.id === 3) {
-              MinePage({ viewmodel: this.viewMineModel })
+              MinePage({ viewmodel: this.viewMineModel, navStack: this.navStack })
             }
           }
           .tabBar(
@@ -50,7 +52,14 @@ struct Index {
     //  通过当前选中的索引 this.CurrentTabIndex 来访问对应项的 name 属性
     .title(tabItem[this.CurrentTabIndex].name)
     .titleMode(NavigationTitleMode.Mini)
-    // .navDestination()
+    .navDestination((name: string) => {
+      if (name === 'SettingPage') {
+        return SettingPage({ viewmodel: this.viewMineModel, navStack: this.navStack })
+      } else if (name === 'AboutPage') {
+        return AboutPage({ viewmodel: this.viewMineModel, navStack: this.navStack })
+      }
+      return null
+    })
     .hideBackButton(true)
   }
 

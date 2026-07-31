@@ -1,5 +1,4 @@
 import { ViewMineModel } from '../viewmodel/ViewMineModel'
-import { ProfileModel } from '../model/ProfileModel'
 import { MineListModel } from '../model/MineModel'
 
 @ComponentV2
@@ -8,30 +7,32 @@ export struct MinePage {
   @Param navStack: NavPathStack = new NavPathStack()
 
   build() {
+    Scroll() {
       Column({ space: 10 }) {
-        // 用户资料区域
         this.profileSection()
-        
-        // 功能列表区域
         this.listSection()
       }
+    }
+    .scrollBar(BarState.Off)
+    .backgroundColor($r('sys.color.color_sidebarcontainer_sub_bg'))
   }
 
   @Builder
   profileSection() {
-    Row({ space: 10 }) {
+    Column({ space: 10 }) {
       SymbolGlyph(this.viewmodel.profile.avatar)
         .fontSize(60)
+        .fontColor([$r('sys.color.ohos_id_color_toolbar_icon_actived')])
 
       Text(this.viewmodel.profile.name)
         .fontSize(18)
         .fontWeight(600)
-        .fontColor('#000')
+        .fontColor($r('sys.color.ohos_id_color_text_primary'))
     }
-    .backgroundColor(Color.Gray)
     .width('100%')
-    // .padding({ top: 30, bottom: 20 })
-    // .alignItems(HorizontalAlign.Center)
+    .padding({ top: 30, bottom: 20 })
+    .backgroundColor('#fff')
+    .alignItems(HorizontalAlign.Center)
   }
 
   @Builder
@@ -43,12 +44,12 @@ export struct MinePage {
             .fontSize(24)
             .fontColor([$r('sys.color.ohos_id_color_text_secondary')])
             .margin({ right: 15 })
-          
+
           Text(item.text)
             .fontSize(16)
             .fontColor($r('sys.color.ohos_id_color_text_primary'))
             .layoutWeight(1)
-          
+
           SymbolGlyph($r('sys.symbol.chevron_right'))
             .fontSize(16)
             .fontColor([$r('sys.color.ohos_id_color_text_tertiary')])
