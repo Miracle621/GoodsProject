@@ -1,5 +1,8 @@
 import { HomePage } from '../view/HomePage'
+import { MinePage } from '../view/MinePage'
 import { ViewGoodsModel } from '../viewmodel/ViewHomeModel'
+import { SymbolGlyphModifier } from '@kit.ArkUI'
+import { ViewMineModel } from '../viewmodel/ViewMineModel'
 
 interface TabItem {
   id: number
@@ -19,8 +22,9 @@ const tabItem: TabItem[] = [
 @ComponentV2
 struct Index {
   private navStack: NavPathStack = new NavPathStack()
-  @Local CurrentTabIndex: number = 0
+  @Local CurrentTabIndex: number = 3
   @Local MainGoodsModel: ViewGoodsModel = new ViewGoodsModel()
+  @Local viewMineModel: ViewMineModel = new ViewMineModel()
 
   build() {
     Navigation(this.navStack) {
@@ -34,16 +38,19 @@ struct Index {
             } else if (item.id === 2) {
               Text(item.name + " 尚未开发")
             } else if (item.id === 3) {
-              Text(item.name + " 尚未开发")
+              MinePage({ viewmodel: this.viewMineModel })
             }
           }
-          .tabBar(this.TabItem(item))
+          .tabBar(
+            new BottomTabBarStyle({ normal: new SymbolGlyphModifier(item.icon) }, item.name))
         })
       }
+      .divider({ strokeWidth: 1 })
     }
     //  通过当前选中的索引 this.CurrentTabIndex 来访问对应项的 name 属性
     .title(tabItem[this.CurrentTabIndex].name)
     .titleMode(NavigationTitleMode.Mini)
+    // .navDestination()
     .hideBackButton(true)
   }
 
@@ -51,11 +58,11 @@ struct Index {
   TabItem(item: TabItem) {
     Column() {
       SymbolGlyph(item.icon)
-        .fontSize(22)
+      // .fontSize(22)
         .fontColor([this.CurrentTabIndex === item.id ? $r('sys.color.ohos_id_color_toolbar_icon_actived') :
           $r('sys.color.ohos_id_color_text_tertiary')])
       Text(item.name)
-        .fontSize(22)
+      // .fontSize(22)
         .fontColor(this.CurrentTabIndex === item.id ? $r('sys.color.ohos_id_color_toolbar_icon_actived') :
           $r('sys.color.ohos_id_color_text_tertiary'))
     }
