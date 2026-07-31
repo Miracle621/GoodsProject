@@ -4,22 +4,17 @@ import { AboutModel } from '../model/MineModel'
 @ComponentV2
 export struct AboutPage {
   @Param viewmodel: ViewMineModel = new ViewMineModel()
-  private navStack: NavPathStack = new NavPathStack()
+  @Param navStack: NavPathStack = new NavPathStack()
 
   build() {
-    Navigation(this.navStack) {
-      Scroll() {
-        Column({ space: 10 }) {
-          // 关于信息区域
-          this.aboutSection()
-        }
+    Scroll() {
+      Column({ space: 10 }) {
+        // 关于信息区域
+        this.aboutSection()
       }
-      .scrollBar(BarState.Off)
-      .backgroundColor($r('sys.color.color_sidebarcontainer_sub_bg'))
     }
-    .title('关于')
-    .titleMode(NavigationTitleMode.Mini)
-    .hideBackButton(false)
+    .scrollBar(BarState.Off)
+    .backgroundColor($r('sys.color.color_sidebarcontainer_sub_bg'))
   }
 
   @Builder

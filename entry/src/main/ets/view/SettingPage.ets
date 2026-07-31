@@ -1,26 +1,20 @@
 import { ViewMineModel } from '../viewmodel/ViewMineModel'
 import { SettingListModel } from '../model/MineModel'
-import { router } from '@kit.ArkUI'
 
 @ComponentV2
 export struct SettingPage {
   @Param viewmodel: ViewMineModel = new ViewMineModel()
-  private navStack: NavPathStack = new NavPathStack()
+  @Param navStack: NavPathStack = new NavPathStack()
 
   build() {
-    Navigation(this.navStack) {
-      Scroll() {
-        Column({ space: 10 }) {
-          // 设置列表区域
-          this.settingListSection()
-        }
+    Scroll() {
+      Column({ space: 10 }) {
+        // 设置列表区域
+        this.settingListSection()
       }
-      .scrollBar(BarState.Off)
-      .backgroundColor($r('sys.color.color_sidebarcontainer_sub_bg'))
     }
-    .title('设置')
-    .titleMode(NavigationTitleMode.Mini)
-    .hideBackButton(false)
+    .scrollBar(BarState.Off)
+    .backgroundColor($r('sys.color.color_sidebarcontainer_sub_bg'))
   }
 
   @Builder

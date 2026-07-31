@@ -54,9 +54,9 @@ struct Index {
     .titleMode(NavigationTitleMode.Mini)
     .navDestination((name: string, param: object) => {
       if (name === 'SettingPage') {
-        return SettingPage({ viewmodel: this.viewMineModel })
+        return SettingPage({ viewmodel: this.viewMineModel, navStack: this.navStack })
       } else if (name === 'AboutPage') {
-        return AboutPage({ viewmodel: this.viewMineModel })
+        return AboutPage({ viewmodel: this.viewMineModel, navStack: this.navStack })
       }
       return null
     })
