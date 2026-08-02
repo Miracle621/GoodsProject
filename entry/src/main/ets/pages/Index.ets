@@ -3,6 +3,7 @@ import { HomePage } from '../view/HomePage';
 import { ProfilePage } from '../view/ProfilePage';
 import { Settingpage } from '../view/SettingPage';
 import { ViewGoodsModel } from '../viewmodel/ViewHomeModel';
+import { SymbolGlyphModifier } from '@ohos.arkui.modifier';
 
 interface TabItem {
   id: number
@@ -46,7 +47,7 @@ struct Index {
               ProfilePage({ navStack: this.navStack })
             }
           }
-          .tabBar(this.TabItem(item))
+          .tabBar(this.TabItem(item)) //
         })
       }
       .divider({ strokeWidth: 1 })
@@ -72,12 +73,15 @@ struct Index {
   @Builder
   TabItem(item: TabItem) {
     Column() {
-      SymbolGlyph(item.icon)
+      SymbolGlyph()
+        .attributeModifier(
+          new SymbolGlyphModifier(item.icon)
+        )
         .fontSize(22)
         .fontColor([this.CurrentTabIndex === item.id ? $r('sys.color.ohos_id_color_toolbar_icon_actived') :
           $r('sys.color.ohos_id_color_text_tertiary')])
       Text(item.name)
-        .fontSize(22)
+        .fontSize(14)
         .fontColor(this.CurrentTabIndex === item.id ? $r('sys.color.ohos_id_color_toolbar_icon_actived') :
           $r('sys.color.ohos_id_color_text_tertiary'))
     }
