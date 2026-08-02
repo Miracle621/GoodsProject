@@ -1,24 +1,31 @@
 import { HomePage } from '../view/HomePage'
+import { ProfilePage } from '../view/ProfilePage'
 import { ViewGoodsModel } from '../viewmodel/ViewHomeModel'
 
 interface TabItem {
   id: number
   name: string
   icon: Resource
+  bgc?: ResourceColor
 }
 
 const tabItem: TabItem[] = [
   { id: 0, name: '首页', icon: $r('sys.symbol.house') },
   { id: 1, name: '分类', icon: $r('sys.symbol.circle_grid_2x2') },
   { id: 2, name: '购物车', icon: $r('sys.symbol.cart') },
-  { id: 3, name: '我的', icon: $r('sys.symbol.person') }
+  {
+    id: 3,
+    name: '我的',
+    icon: $r('sys.symbol.person'),
+    bgc: $r('sys.color.color_sidebarcontainer_sub_bg')
+  }
 ]
 
 
 @Entry
 @ComponentV2
 struct Index {
-  @Local CurrentTabIndex: number = 0
+  @Local CurrentTabIndex: number = 3
   @Local MainGoodsModel: ViewGoodsModel = new ViewGoodsModel()
   private navStack: NavPathStack = new NavPathStack()
 
@@ -34,14 +41,15 @@ struct Index {
             } else if (item.id === 2) {
               Text(item.name + " 尚未开发")
             } else if (item.id === 3) {
-              Text(item.name + " 尚未开发")
+              ProfilePage()
             }
           }
           .tabBar(this.TabItem(item))
         })
       }
-      .divider({strokeWidth:1})
+      .divider({ strokeWidth: 1 })
     }
+    .backgroundColor(tabItem[this.CurrentTabIndex].bgc)
     //  通过当前选中的索引 this.CurrentTabIndex 来访问对应项的 name 属性
     .title(tabItem[this.CurrentTabIndex].name)
     .titleMode(NavigationTitleMode.Mini)
