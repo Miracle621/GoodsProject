@@ -26,7 +26,7 @@ export class ViewMineModel {
       new SettingListModel('1', '消息通知'),
       new SettingListModel('2', '显示'),
       new SettingListModel('3', '隐私'),
-      new SettingListModel('4', '关于'),
+      new SettingListModel('4', '关于', 'AboutPage'),
     ]
 
     this.about = [

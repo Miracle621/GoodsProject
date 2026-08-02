@@ -1,3 +1,4 @@
+import { AboutPage } from '../view/AboutPage';
 import { HomePage } from '../view/HomePage';
 import { ProfilePage } from '../view/ProfilePage';
 import { Settingpage } from '../view/SettingPage';
@@ -60,9 +61,11 @@ struct Index {
 
   //  路由表分发器
   @Builder
-  PageMap(name:string) {
-    if (name === 'SettingPage'){
-        Settingpage()
+  PageMap(name: string) {
+    if (name === 'SettingPage') {
+      Settingpage({ navStack: this.navStack })
+    } else if (name === 'AboutPage') {
+      AboutPage()
     }
   }
 
