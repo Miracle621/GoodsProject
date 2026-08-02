@@ -1,51 +1,34 @@
-import { ViewMineModel } from '../viewmodel/ViewMineModel'
-import { AboutModel } from '../model/MineModel'
+import { AboutModel } from '../model/MineModel';
+import { ViewMineModel } from '../viewmodel/ViewMineModel';
 
 @ComponentV2
 export struct AboutPage {
-  @Param viewmodel: ViewMineModel = new ViewMineModel()
+  @Param about: ViewMineModel = new ViewMineModel()
 
   build() {
     NavDestination() {
-      Scroll() {
-        Column({ space: 10 }) {
-          this.aboutSection()
-        }
+      Column({ space: 7 }) {
+        ForEach(this.about.about, (i: AboutModel) => {
+          this.Item(i)
+        })
       }
-      .scrollBar(BarState.Off)
-      .backgroundColor($r('sys.color.color_sidebarcontainer_sub_bg'))
+      .width('100%')
+      .justifyContent(FlexAlign.Center)
+      .height('30%')
     }
     .title('关于')
+    .backgroundColor($r('sys.color.ohos_id_color_sub_background'))
+
   }
 
   @Builder
-  aboutSection() {
-    Column({ space: 5 }) {
-      ForEach(this.viewmodel.about, (item: AboutModel, index: number) => {
-        Row() {
-          SymbolGlyph(item.icon)
-            .fontSize(24)
-            .fontColor([$r('sys.color.ohos_id_color_toolbar_icon_actived')])
-            .margin({ right: 15 })
-
-          Column({ space: 2 }) {
-            Text(item.text)
-              .fontSize(16)
-              .fontColor($r('sys.color.ohos_id_color_text_primary'))
-
-            Text(`版本 ${item.version_N}`)
-              .fontSize(12)
-              .fontColor($r('sys.color.ohos_id_color_text_secondary'))
-          }
-          .alignItems(HorizontalAlign.Start)
-          .layoutWeight(1)
-        }
-        .width('100%')
-        .padding({ left: 15, right: 15, top: 10, bottom: 10 })
-        .backgroundColor('#fff')
-      })
-    }
-    .width('100%')
-    .borderRadius(8)
+  Item(i: AboutModel) {
+    Image(i.icon)
+      .width(64)
+      .borderRadius(20)
+    Text(i.text)
+      .fontSize(18)
+      .fontWeight(700)
+    Text(`版本号:\t\t${i.version_N}`)
   }
 }
