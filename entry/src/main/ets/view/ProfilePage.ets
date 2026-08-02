@@ -4,6 +4,7 @@ import { MineListModel } from '../model/MineModel';
 @ComponentV2
 export struct ProfilePage {
   @Param viewmodel: ViewMineModel = new ViewMineModel
+  @Param navStack: NavPathStack = new NavPathStack()
 
   build() {
     Scroll() {
@@ -89,6 +90,12 @@ export struct ProfilePage {
       .padding({ left: 10 })
       .width('100%')
       .height(60)
+      .onClick(() => {
+        console.log('点击了：' + i.text)
+        if (i.routerPath) {
+          this.navStack.pushPath({name:i.routerPath})
+        }
+      })
 
     }
   }

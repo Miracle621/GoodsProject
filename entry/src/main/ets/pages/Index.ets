@@ -1,6 +1,7 @@
-import { HomePage } from '../view/HomePage'
-import { ProfilePage } from '../view/ProfilePage'
-import { ViewGoodsModel } from '../viewmodel/ViewHomeModel'
+import { HomePage } from '../view/HomePage';
+import { ProfilePage } from '../view/ProfilePage';
+import { Settingpage } from '../view/SettingPage';
+import { ViewGoodsModel } from '../viewmodel/ViewHomeModel';
 
 interface TabItem {
   id: number
@@ -41,7 +42,7 @@ struct Index {
             } else if (item.id === 2) {
               Text(item.name + " 尚未开发")
             } else if (item.id === 3) {
-              ProfilePage()
+              ProfilePage({ navStack: this.navStack })
             }
           }
           .tabBar(this.TabItem(item))
@@ -54,6 +55,15 @@ struct Index {
     .title(tabItem[this.CurrentTabIndex].name)
     .titleMode(NavigationTitleMode.Mini)
     .hideBackButton(true)
+    .navDestination(this.PageMap)
+  }
+
+  //  路由表分发器
+  @Builder
+  PageMap(name:string) {
+    if (name === 'SettingPage'){
+        Settingpage()
+    }
   }
 
   @Builder
