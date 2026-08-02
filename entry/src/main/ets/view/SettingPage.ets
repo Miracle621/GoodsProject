@@ -1,53 +1,54 @@
-import { ViewMineModel } from '../viewmodel/ViewMineModel'
-import { SettingListModel } from '../model/MineModel'
+import { SettingListModel } from '../model/MineModel';
+import { ViewMineModel } from '../viewmodel/ViewMineModel';
 
 @ComponentV2
-export struct SettingPage {
-  @Param viewmodel: ViewMineModel = new ViewMineModel()
-  private navStack: NavPathStack = new NavPathStack()
+export struct Settingpage {
+  @Param SettingList: ViewMineModel = new ViewMineModel()
 
   build() {
     NavDestination() {
-      Scroll() {
-        Column({ space: 10 }) {
-          this.settingListSection()
+      Column({ space: 10 }) {
+        List() {
+          ForEach(this.SettingList.setting_list.slice(0, 3), (i: SettingListModel) => {
+            this.List(i)
+          })
         }
+        .divider({
+          strokeWidth: 0.5,
+          color: '#cfcfcf',
+          startMargin: 5,
+          endMargin: 5
+        })
+        .backgroundColor('#fff')
+        .borderRadius(15)
+
+        List() {
+          ForEach(this.SettingList.setting_list.slice(3, 4), (i: SettingListModel) => {
+            this.List(i)
+          })
+        }
+        .backgroundColor('#fff')
+        .borderRadius(15)
       }
-      .scrollBar(BarState.Off)
-      .backgroundColor($r('sys.color.color_sidebarcontainer_sub_bg'))
+      .width('90%')
     }
-    .title('设置')
-    .onReady((ctx: NavDestinationContext) => {
-      this.navStack = ctx.pathStack
-    })
+    .backgroundColor($r('sys.color.ohos_id_color_sub_background'))
   }
 
   @Builder
-  settingListSection() {
-    Column() {
-      ForEach(this.viewmodel.setting_list, (item: SettingListModel, index: number) => {
-        Row() {
-          Text(item.text)
-            .fontSize(16)
-            .fontColor($r('sys.color.ohos_id_color_text_primary'))
-            .layoutWeight(1)
+  List(i: SettingListModel) {
+    ListItem() {
+      Row() {
+        Text(i.text)
+          .fontSize(14)
+        Blank()
+        SymbolGlyph($r('sys.symbol.chevron_right'))
+      }
+      .width('100%')
+      .padding({ left: 15, right: 15 })
 
-          SymbolGlyph($r('sys.symbol.chevron_right'))
-            .fontSize(16)
-            .fontColor([$r('sys.color.ohos_id_color_text_tertiary')])
-        }
-        .width('100%')
-        .height(50)
-        .padding({ left: 15, right: 15 })
-        .backgroundColor('#fff')
-        .onClick(() => {
-          if (item.id === '4') {
-            this.navStack.pushPath({ name: 'AboutPage' })
-          }
-        })
-      })
     }
+    .height(50)
     .width('100%')
-    .borderRadius(8)
   }
 }
