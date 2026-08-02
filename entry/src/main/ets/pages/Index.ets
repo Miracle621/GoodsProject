@@ -1,5 +1,5 @@
 import { HomePage } from '../view/HomePage'
-import { ViewGoodsModel } from '../viewmodel/ViewModel'
+import { ViewGoodsModel } from '../viewmodel/ViewHomeModel'
 
 interface TabItem {
   id: number
@@ -18,9 +18,9 @@ const tabItem: TabItem[] = [
 @Entry
 @ComponentV2
 struct Index {
-  private navStack: NavPathStack = new NavPathStack()
   @Local CurrentTabIndex: number = 0
   @Local MainGoodsModel: ViewGoodsModel = new ViewGoodsModel()
+  private navStack: NavPathStack = new NavPathStack()
 
   build() {
     Navigation(this.navStack) {
@@ -29,13 +29,18 @@ struct Index {
           TabContent() {
             if (item.id === 0) {
               HomePage({ viewmodel: this.MainGoodsModel })
-            } else  {
-              Text(item.name+" 尚未开发")
+            } else if (item.id === 1) {
+              Text(item.name + " 尚未开发")
+            } else if (item.id === 2) {
+              Text(item.name + " 尚未开发")
+            } else if (item.id === 3) {
+              Text(item.name + " 尚未开发")
             }
           }
           .tabBar(this.TabItem(item))
         })
       }
+      .divider({strokeWidth:1})
     }
     //  通过当前选中的索引 this.CurrentTabIndex 来访问对应项的 name 属性
     .title(tabItem[this.CurrentTabIndex].name)

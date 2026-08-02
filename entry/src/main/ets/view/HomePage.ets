@@ -1,4 +1,4 @@
-import { ViewGoodsModel } from '../viewmodel/ViewModel'
+import { ViewGoodsModel } from '../viewmodel/ViewHomeModel'
 import { CategoryModel } from '../model/CategoryModel'
 import { GoodsModel } from '../model/GoodsModel'
 import { SwiperModel } from '../model/SwiperModel'
