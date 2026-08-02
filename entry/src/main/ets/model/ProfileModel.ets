@@ -1,9 +1,9 @@
 export class ProfileModel {
   avatar?: Resource = $r('sys.symbol.person_2_fill');
-  init?: string = '登录/注册'
+  user?: string = '登录/注册'
 
-  constructor(avatar?: Resource, init?: string) {
+  constructor(avatar?: Resource, user?: string) {
     this.avatar = avatar
-    this.init = init
+    this.user = user
   }
 }
