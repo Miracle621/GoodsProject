@@ -4,7 +4,6 @@ import { ViewMineModel } from '../viewmodel/ViewMineModel';
 @ComponentV2
 export struct AboutPage {
   @Param about: ViewMineModel = new ViewMineModel()
-
   build() {
     NavDestination() {
       Column({ space: 7 }) {
