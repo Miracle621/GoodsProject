@@ -19,7 +19,7 @@ export class ViewMineModel {
       new MineListModel('2', $r('sys.symbol.list_square_bill'), '查看订单'),
       new MineListModel('3', $r('sys.symbol.map_badge_local'), '收货地址'),
       new MineListModel('4', $r('sys.symbol.service'), '在线客服'),
-      new MineListModel('5', $r('sys.symbol.gearshape'), '设置'),
+      new MineListModel('5', $r('sys.symbol.gearshape'), '设置', 'SettingPage'),
     ]
 
     this.setting_list = [
