@@ -3,7 +3,7 @@ import { MineListModel, SettingListModel, AboutModel } from '../model/MineModel'
 
 @ObservedV2
 export class ViewMineModel {
-  @Trace profile: ProfileModel = new ProfileModel()
+  @Trace profile: ProfileModel[] = []
   @Trace list: MineListModel[] = []
   @Trace setting_list: SettingListModel[] = []
   @Trace about: AboutModel[] = []
@@ -13,6 +13,11 @@ export class ViewMineModel {
   }
 
   private initData() {
+
+    this.profile = [
+      new ProfileModel()
+    ]
+
     this.list = [
       new MineListModel('1', $r('sys.symbol.arrow_counterclockwise_clock'), '历史浏览'),
       new MineListModel('2', $r('sys.symbol.list_square_bill'), '查看订单'),

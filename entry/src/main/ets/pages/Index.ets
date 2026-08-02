@@ -1,10 +1,5 @@
 import { HomePage } from '../view/HomePage'
-import { MinePage } from '../view/MinePage'
-import { SettingPage } from '../view/SettingPage'
-import { AboutPage } from '../view/AboutPage'
 import { ViewGoodsModel } from '../viewmodel/ViewHomeModel'
-import { SymbolGlyphModifier } from '@kit.ArkUI'
-import { ViewMineModel } from '../viewmodel/ViewMineModel'
 
 interface TabItem {
   id: number
@@ -23,10 +18,9 @@ const tabItem: TabItem[] = [
 @Entry
 @ComponentV2
 struct Index {
-  private navStack: NavPathStack = new NavPathStack()
-  @Local CurrentTabIndex: number = 3
+  @Local CurrentTabIndex: number = 0
   @Local MainGoodsModel: ViewGoodsModel = new ViewGoodsModel()
-  @Local viewMineModel: ViewMineModel = new ViewMineModel()
+  private navStack: NavPathStack = new NavPathStack()
 
   build() {
     Navigation(this.navStack) {
@@ -40,50 +34,31 @@ struct Index {
             } else if (item.id === 2) {
               Text(item.name + " 尚未开发")
             } else if (item.id === 3) {
-              MinePage({ viewmodel: this.viewMineModel, navStack: this.navStack })
+              Text(item.name + " 尚未开发")
             }
           }
-          .tabBar(
-            new BottomTabBarStyle({ normal: new SymbolGlyphModifier(item.icon) }, item.name))
+          .tabBar(this.TabItem(item))
         })
       }
-      .divider({ strokeWidth: 1 })
+      .divider({strokeWidth:1})
     }
     //  通过当前选中的索引 this.CurrentTabIndex 来访问对应项的 name 属性
     .title(tabItem[this.CurrentTabIndex].name)
     .titleMode(NavigationTitleMode.Mini)
-    .navDestination(this.pageMap)
     .hideBackButton(true)
-  }
-
-  @Builder
-  pageMap(name: string) {
-    if (name === 'SettingPage') {
-      this.SettingDestination()
-    } else if (name === 'AboutPage') {
-      this.AboutDestination()
-    }
   }
 
   @Builder
   TabItem(item: TabItem) {
     Column() {
       SymbolGlyph(item.icon)
+        .fontSize(22)
         .fontColor([this.CurrentTabIndex === item.id ? $r('sys.color.ohos_id_color_toolbar_icon_actived') :
           $r('sys.color.ohos_id_color_text_tertiary')])
       Text(item.name)
+        .fontSize(22)
         .fontColor(this.CurrentTabIndex === item.id ? $r('sys.color.ohos_id_color_toolbar_icon_actived') :
           $r('sys.color.ohos_id_color_text_tertiary'))
     }
-  }
-
-  @Builder
-  SettingDestination() {
-    SettingPage({ viewmodel: this.viewMineModel })
-  }
-
-  @Builder
-  AboutDestination() {
-    AboutPage({ viewmodel: this.viewMineModel })
   }
 }
