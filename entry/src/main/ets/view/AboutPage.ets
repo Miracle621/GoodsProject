@@ -7,9 +7,7 @@ export struct AboutPage {
   build() {
     NavDestination() {
       Column({ space: 7 }) {
-        ForEach(this.about.about, (i: AboutModel) => {
-          this.Item(i)
-        })
+          this.Item(this.about.about)
       }
       .width('100%')
       .justifyContent(FlexAlign.Center)

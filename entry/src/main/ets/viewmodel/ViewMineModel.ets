@@ -6,7 +6,7 @@ export class ViewMineModel {
   @Trace profile: ProfileModel = new ProfileModel($r('sys.symbol.person_2_fill'), '登录/注册')
   @Trace list: MineListModel[] = []
   @Trace setting_list: SettingListModel[] = []
-  @Trace about: AboutModel[] = []
+  @Trace about: AboutModel = new AboutModel('XX 商城', "1.1.1")
 
   constructor() {
     this.initData()
@@ -27,10 +27,6 @@ export class ViewMineModel {
       new SettingListModel('2', '显示'),
       new SettingListModel('3', '隐私'),
       new SettingListModel('4', '关于', 'AboutPage'),
-    ]
-
-    this.about = [
-      new AboutModel('XX 商城', "1.1.1")
     ]
   }
 }

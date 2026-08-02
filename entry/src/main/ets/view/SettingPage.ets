@@ -50,7 +50,6 @@ export struct Settingpage {
       .width('100%')
       .padding({ left: 15, right: 15 })
       .onClick(() => {
-       console.log( `[Settingpage] 点击了: ${i.text}, 它的路由路径是: ${i.routerPath}`)
         if (i.routerPath) {
           this.navStack.pushPath({ name: i.routerPath })
         }

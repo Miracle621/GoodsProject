@@ -38,10 +38,6 @@ export struct ProfilePage {
       .height('100%')
     }
     .width('100%')
-
-    // .height('100%')
-
-
   }
 
   @Builder
@@ -91,7 +87,6 @@ export struct ProfilePage {
       .width('100%')
       .height(60)
       .onClick(() => {
-        console.log('点击了：' + i.text)
         if (i.routerPath) {
           this.navStack.pushPath({name:i.routerPath})
         }

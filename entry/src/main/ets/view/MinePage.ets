@@ -24,7 +24,7 @@ export struct MinePage {
         .fontSize(60)
         .fontColor([$r('sys.color.ohos_id_color_toolbar_icon_actived')])
 
-      Text(this.viewmodel.profile.name)
+      Text(this.viewmodel.profile.user)
         .fontSize(18)
         .fontWeight(600)
         .fontColor($r('sys.color.ohos_id_color_text_primary'))
