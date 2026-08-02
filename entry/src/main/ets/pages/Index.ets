@@ -52,7 +52,8 @@ struct Index {
       }
       .divider({ strokeWidth: 1 })
     }
-    .backgroundColor(tabItem[this.CurrentTabIndex].bgc)
+    // .backgroundColor(tabItem[this.CurrentTabIndex].bgc)
+    .backgroundColor($r('sys.color.color_sidebarcontainer_sub_bg'))
     //  通过当前选中的索引 this.CurrentTabIndex 来访问对应项的 name 属性
     .title(tabItem[this.CurrentTabIndex].name)
     .titleMode(NavigationTitleMode.Mini)
