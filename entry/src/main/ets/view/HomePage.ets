@@ -106,9 +106,11 @@ export struct HomePage {
     .padding({ top: 10, bottom: 10 })
     .backgroundColor('#fff')
     .margin({ bottom: 5, top: 5 })
-    .onClick((e) => {
-      console.log(i.id+'')
-      this.navStack.getParamByIndex(i.id)
+    .onClick(() => {
+      // 1.通过商品 ID 找到对应数据，写入共享数据源的 currentGoods
+      this.viewmodel.findGoodsById(i.id)
+      // 2.跳转到唯一的商品详情页模板，页面内部直接读取 currentGoods 渲染
+      this.navStack.pushPath({ name: 'GoodsDetailPage' })
     })
   }
 

@@ -2,6 +2,7 @@ import { AboutPage } from '../view/AboutPage';
 import { HomePage } from '../view/HomePage';
 import { LoginPage } from '../view/LoginPage';
 import { ProfilePage } from '../view/ProfilePage';
+import { GoodsDetailPage } from '../view/GoodsDetailPage';
 import { ViewGoodsModel } from '../viewmodel/ViewHomeModel';
 import { SymbolGlyphModifier } from '@ohos.arkui.modifier';
 import { SettingPage } from '../view/SettingPage';
@@ -30,8 +31,8 @@ const tabItem: TabItem[] = [
 @ComponentV2
 struct Index {
   @Local CurrentTabIndex: number = 0
+  // 全局唯一持有的首页/商品数据源，首页与商品详情页共享同一实例，保证数据互通
   @Local MainGoodsModel: ViewGoodsModel = new ViewGoodsModel()
-  private  Vm: ViewGoodsModel = new ViewGoodsModel()
   private navStack: NavPathStack = new NavPathStack()
 
   build() {
@@ -40,7 +41,8 @@ struct Index {
         ForEach(tabItem, (item: TabItem) => {
           TabContent() {
             if (item.id === 0) {
-              HomePage({ viewmodel: this.MainGoodsModel })
+              // 首页：共享 MainGoodsModel 数据源，并传入全局路由栈用于跳转详情页
+              HomePage({ viewmodel: this.MainGoodsModel, navStack: this.navStack })
             } else if (item.id === 1) {
               Text(item.name + " 尚未开发")
             } else if (item.id === 2) {
@@ -70,6 +72,9 @@ struct Index {
       AboutPage()
     } else if (name === 'LoginPage') {
       LoginPage({ navStack: this.navStack })
+    } else if (name === 'GoodsDetailPage') {
+      // 商品详情页：仅一个模板页面，数据由 ViewHomeModel 中的 currentGoods 驱动
+      GoodsDetailPage({ goods: this.MainGoodsModel, navStack: this.navStack })
     }
   }
 
