@@ -1,7 +1,6 @@
 import { isRefresh } from '../components/isRefresh';
 
 @ComponentV2
-@Entry
 export struct LoginPage {
   @Param navStack: NavPathStack = new NavPathStack()
   @Local isRegister: boolean = false

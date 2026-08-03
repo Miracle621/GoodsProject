@@ -2,9 +2,9 @@ import { AboutPage } from '../view/AboutPage';
 import { HomePage } from '../view/HomePage';
 import { LoginPage } from '../view/LoginPage';
 import { ProfilePage } from '../view/ProfilePage';
-import { Settingpage } from '../view/SettingPage';
 import { ViewGoodsModel } from '../viewmodel/ViewHomeModel';
 import { SymbolGlyphModifier } from '@ohos.arkui.modifier';
+import { SettingPage } from '../view/SettingPage';
 
 interface TabItem {
   id: number
@@ -31,6 +31,7 @@ const tabItem: TabItem[] = [
 struct Index {
   @Local CurrentTabIndex: number = 0
   @Local MainGoodsModel: ViewGoodsModel = new ViewGoodsModel()
+  private  Vm: ViewGoodsModel = new ViewGoodsModel()
   private navStack: NavPathStack = new NavPathStack()
 
   build() {
@@ -56,8 +57,7 @@ struct Index {
     .backgroundColor($r('sys.color.color_sidebarcontainer_sub_bg'))
     //  通过当前选中的索引 this.CurrentTabIndex 来访问对应项的 name 属性
     .title(tabItem[this.CurrentTabIndex].name)
-    .titleMode(NavigationTitleMode.Mini)
-    .hideBackButton(true)
+    .titleMode(NavigationTitleMode.Full)
     .navDestination(this.PageMap)
   }
 
@@ -65,7 +65,7 @@ struct Index {
   @Builder
   PageMap(name: string) {
     if (name === 'SettingPage') {
-      Settingpage({ navStack: this.navStack })
+      SettingPage({ navStack: this.navStack })
     } else if (name === 'AboutPage') {
       AboutPage()
     } else if (name === 'LoginPage') {

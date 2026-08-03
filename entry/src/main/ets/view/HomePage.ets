@@ -9,51 +9,54 @@ const Bg_color: ResourceColor[] = ['#4A90D9', '#E84E4E', '#34B7A7']
 @ComponentV2
 export struct HomePage {
   @Param viewmodel: ViewGoodsModel = new ViewGoodsModel()
+  @Param navStack:NavPathStack = new NavPathStack()
 
   build() {
-    isRefresh({ toastText: '刷新完成', bgc: $r('sys.color.color_sidebarcontainer_sub_bg') }) {
-      Scroll() {
-        Column({ space: 10 }) {
-          //  轮播图区域
-          Swiper() {
-            ForEach(this.viewmodel.banner, (i: SwiperModel, index: number) => {
-              this.banner(i)
-            })
-          }
-          .width('100%')
-          .margin({ bottom: 5, top: 10 })
-          .autoPlay(true)
-          .interval(3000)
+    NavDestination(){
+      isRefresh({ toastText: '刷新完成', bgc: $r('sys.color.color_sidebarcontainer_sub_bg') }) {
+        Scroll() {
+          Column({ space: 10 }) {
+            //  轮播图区域
+            Swiper() {
+              ForEach(this.viewmodel.banner, (i: SwiperModel, index: number) => {
+                this.banner(i)
+              })
+            }
+            .width('100%')
+            .margin({ bottom: 5, top: 10 })
+            .autoPlay(true)
+            .interval(3000)
 
-          Grid() {
-            ForEach(this.viewmodel.categories, (i: CategoryModel, index: number) => {
-              GridItem() {
-                this.categories(i, index)
-              }
-            })
-          }
-          .width('100%')
-          .borderRadius(8)
-          // .height(100)
-          .padding({ top: 10, bottom: 10 })
-          .backgroundColor('#fff')
-          .margin({ bottom: 5, top: 5 })
-          .columnsTemplate('1fr 1fr 1fr 1fr')
+            Grid() {
+              ForEach(this.viewmodel.categories, (i: CategoryModel, index: number) => {
+                GridItem() {
+                  this.categories(i, index)
+                }
+              })
+            }
+            .width('100%')
+            .borderRadius(8)
+            // .height(100)
+            .padding({ top: 10, bottom: 10 })
+            .backgroundColor('#fff')
+            .margin({ bottom: 5, top: 5 })
+            .columnsTemplate('1fr 1fr 1fr 1fr')
 
-          Text('精选商品').width('100%').fontSize(22).fontWeight(500).padding({ left: 15, top: 10, bottom: 10 })
+            Text('精选商品').width('100%').fontSize(22).fontWeight(500).padding({ left: 15, top: 10, bottom: 10 })
 
-          Grid() {
-            ForEach(this.viewmodel.goods, (i: GoodsModel, index: number) => {
-              GridItem() {
-                this.goods(i, index)
-              }
-            })
+            Grid() {
+              ForEach(this.viewmodel.goods, (i: GoodsModel, index: number) => {
+                GridItem() {
+                  this.goods(i, index)
+                }
+              })
+            }
+            .columnsTemplate('1fr 1fr')
           }
-          .columnsTemplate('1fr 1fr')
         }
+        .scrollBar(BarState.Off)
+        .width('95%')
       }
-      .scrollBar(BarState.Off)
-      .width('95%')
     }
   }
 
@@ -103,6 +106,10 @@ export struct HomePage {
     .padding({ top: 10, bottom: 10 })
     .backgroundColor('#fff')
     .margin({ bottom: 5, top: 5 })
+    .onClick((e) => {
+      console.log(i.id+'')
+      this.navStack.getParamByIndex(i.id)
+    })
   }
 
   @Builder
