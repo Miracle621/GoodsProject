@@ -4,6 +4,7 @@ import { LoginPage } from '../view/LoginPage';
 import { ProfilePage } from '../view/ProfilePage';
 import { GoodsDetailPage } from '../view/GoodsDetailPage';
 import { ViewGoodsModel } from '../viewmodel/ViewHomeModel';
+import { CartViewModel } from '../viewmodel/CartViewModel';
 import { SymbolGlyphModifier } from '@ohos.arkui.modifier';
 import { SettingPage } from '../view/SettingPage';
 
@@ -33,6 +34,8 @@ struct Index {
   @Local CurrentTabIndex: number = 0
   // 全局唯一持有的首页/商品数据源，首页与商品详情页共享同一实例，保证数据互通
   @Local MainGoodsModel: ViewGoodsModel = new ViewGoodsModel()
+  // 全局唯一持有的购物车数据源，详情页半屏购物车与后续购物车 Tab 共享同一实例
+  @Local MainCartModel: CartViewModel = new CartViewModel()
   private navStack: NavPathStack = new NavPathStack()
 
   build() {
@@ -73,8 +76,9 @@ struct Index {
     } else if (name === 'LoginPage') {
       LoginPage({ navStack: this.navStack })
     } else if (name === 'GoodsDetailPage') {
-      // 商品详情页：仅一个模板页面，数据由 ViewHomeModel 中的 currentGoods 驱动
-      GoodsDetailPage({ goods: this.MainGoodsModel, navStack: this.navStack })
+      // 商品详情页：仅一个模板页面，数据由 ViewHomeModel 中的 currentGoods 驱动；
+      // 同时注入共享购物车数据源，供半屏购物车使用
+      GoodsDetailPage({ goods: this.MainGoodsModel, cart: this.MainCartModel, navStack: this.navStack })
     }
   }
 
