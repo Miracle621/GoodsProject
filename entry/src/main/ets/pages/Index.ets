@@ -1,5 +1,6 @@
 import { AboutPage } from '../view/AboutPage';
 import { HomePage } from '../view/HomePage';
+import { LoginPage } from '../view/LoginPage';
 import { ProfilePage } from '../view/ProfilePage';
 import { Settingpage } from '../view/SettingPage';
 import { ViewGoodsModel } from '../viewmodel/ViewHomeModel';
@@ -28,7 +29,7 @@ const tabItem: TabItem[] = [
 @Entry
 @ComponentV2
 struct Index {
-  @Local CurrentTabIndex: number = 3
+  @Local CurrentTabIndex: number = 0
   @Local MainGoodsModel: ViewGoodsModel = new ViewGoodsModel()
   private navStack: NavPathStack = new NavPathStack()
 
@@ -67,6 +68,8 @@ struct Index {
       Settingpage({ navStack: this.navStack })
     } else if (name === 'AboutPage') {
       AboutPage()
+    } else if (name === 'LoginPage') {
+      LoginPage({ navStack: this.navStack })
     }
   }
 
@@ -77,7 +80,7 @@ struct Index {
         .attributeModifier(
           new SymbolGlyphModifier(item.icon)
         )
-        .fontSize(22)
+        .fontSize(24)
         .fontColor([this.CurrentTabIndex === item.id ? $r('sys.color.ohos_id_color_toolbar_icon_actived') :
           $r('sys.color.ohos_id_color_text_tertiary')])
       Text(item.name)

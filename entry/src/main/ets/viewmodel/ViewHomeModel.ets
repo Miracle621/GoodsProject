@@ -6,7 +6,8 @@ import { SwiperModel } from '../model/SwiperModel'
 export class ViewGoodsModel {
   @Trace goods: GoodsModel[] = []
   @Trace categories: CategoryModel[] = []
-  @Trace banner:SwiperModel[] = []
+  @Trace banner: SwiperModel[] = []
+
   constructor() {
     this.initData()
   }
@@ -14,11 +15,11 @@ export class ViewGoodsModel {
 
   private initData() {
     this.goods = [
-      new GoodsModel('1', '智能手机', 299, '1', '好用'),
-      new GoodsModel('2', '智能手表', 299, '1', '好用'),
-      new GoodsModel('3', '蓝牙耳机', 299, '1', '好用'),
-      new GoodsModel('4', '蓝牙音箱', 299, '1', '好用'),
-      new GoodsModel('5', '运动手环', 299, '1', '好用'),
+      new GoodsModel(1, '智能手机', 299, '1', '好用'),
+      new GoodsModel(2, '智能手表', 299, '1', '好用'),
+      new GoodsModel(3, '蓝牙耳机', 299, '1', '好用'),
+      new GoodsModel(4, '蓝牙音箱', 299, '1', '好用'),
+      new GoodsModel(5, '运动手环', 299, '1', '好用'),
     ]
     this.categories = [
       new CategoryModel('新品首发', $r('sys.symbol.star_fill')),
@@ -32,9 +33,9 @@ export class ViewGoodsModel {
     ]
 
     this.banner = [
-      new SwiperModel('1',$rawfile('147316745_p0_master1200.jpg'),'好物优选'),
-      new SwiperModel('2',$rawfile('147309614_p0_master1200.jpg'),'品质保障'),
-      new SwiperModel('3',$rawfile('147255542_p0_master1200.jpg'),'价格实惠'),
+      new SwiperModel('1', $rawfile('147316745_p0_master1200.jpg'), '好物优选'),
+      new SwiperModel('2', $rawfile('147309614_p0_master1200.jpg'), '品质保障'),
+      new SwiperModel('3', $rawfile('147255542_p0_master1200.jpg'), '价格实惠'),
     ]
   }
 }

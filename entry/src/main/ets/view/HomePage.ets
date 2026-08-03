@@ -2,6 +2,7 @@ import { ViewGoodsModel } from '../viewmodel/ViewHomeModel'
 import { CategoryModel } from '../model/CategoryModel'
 import { GoodsModel } from '../model/GoodsModel'
 import { SwiperModel } from '../model/SwiperModel'
+import { isRefresh } from '../components/isRefresh'
 
 const Bg_color: ResourceColor[] = ['#4A90D9', '#E84E4E', '#34B7A7']
 
@@ -10,49 +11,50 @@ export struct HomePage {
   @Param viewmodel: ViewGoodsModel = new ViewGoodsModel()
 
   build() {
-    Scroll() {
-      Column({ space: 10 }) {
-        //  轮播图区域
-        Swiper() {
-          ForEach(this.viewmodel.banner, (i: SwiperModel, index: number) => {
-            this.banner(i)
-          })
-        }
-        .width('90%')
-        .margin({ bottom: 5, top: 10 })
-        .autoPlay(true)
-        .interval(3000)
+    isRefresh({ toastText: '刷新完成', bgc: $r('sys.color.color_sidebarcontainer_sub_bg') }) {
+      Scroll() {
+        Column({ space: 10 }) {
+          //  轮播图区域
+          Swiper() {
+            ForEach(this.viewmodel.banner, (i: SwiperModel, index: number) => {
+              this.banner(i)
+            })
+          }
+          .width('100%')
+          .margin({ bottom: 5, top: 10 })
+          .autoPlay(true)
+          .interval(3000)
 
-        Grid() {
-          ForEach(this.viewmodel.categories, (i: CategoryModel, index: number) => {
-            GridItem() {
-              this.categories(i, index)
-            }
-          })
-        }
-        .width('95%')
-        .borderRadius(8)
-        // .height(100)
-        .padding({ top: 10, bottom: 10 })
-        .backgroundColor('#fff')
-        .margin({ bottom: 5, top: 5 })
-        .columnsTemplate('1fr 1fr 1fr 1fr')
+          Grid() {
+            ForEach(this.viewmodel.categories, (i: CategoryModel, index: number) => {
+              GridItem() {
+                this.categories(i, index)
+              }
+            })
+          }
+          .width('100%')
+          .borderRadius(8)
+          // .height(100)
+          .padding({ top: 10, bottom: 10 })
+          .backgroundColor('#fff')
+          .margin({ bottom: 5, top: 5 })
+          .columnsTemplate('1fr 1fr 1fr 1fr')
 
-        Text('精选商品').width('100%').fontSize(22).fontWeight(500).padding({ left: 15, top: 10, bottom: 10 })
+          Text('精选商品').width('100%').fontSize(22).fontWeight(500).padding({ left: 15, top: 10, bottom: 10 })
 
-        Grid() {
-          ForEach(this.viewmodel.goods, (i: GoodsModel, index: number) => {
-            GridItem() {
-              this.goods(i, index)
-            }
-          })
+          Grid() {
+            ForEach(this.viewmodel.goods, (i: GoodsModel, index: number) => {
+              GridItem() {
+                this.goods(i, index)
+              }
+            })
+          }
+          .columnsTemplate('1fr 1fr')
         }
-        .columnsTemplate('1fr 1fr')
       }
+      .scrollBar(BarState.Off)
+      .width('95%')
     }
-    .scrollBar(BarState.Off)
-    .backgroundColor($r('sys.color.color_sidebarcontainer_sub_bg'))
-
   }
 
   @Builder
@@ -88,8 +90,8 @@ export struct HomePage {
       .borderRadius(8)
 
       Column() {
-        Text(i.name).fontSize(13).fontColor($r('sys.color.ohos_id_color_text_primary'))
-        Text(`￥${i.price}`).fontSize(12)
+        Text(i.name).fontSize(14).fontColor($r('sys.color.ohos_id_color_text_primary'))
+        Text(`￥${i.price}`).fontSize(12).fontColor(Color.Blue).fontWeight(700)
       }
       .width('90%')
       .padding({ top: 5 })
@@ -105,7 +107,7 @@ export struct HomePage {
 
   @Builder
   banner(i: SwiperModel) {
-    Stack(){
+    Stack() {
       Image(i.image)
         .borderRadius(8)
       Text(i.alt)

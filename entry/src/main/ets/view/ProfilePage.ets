@@ -1,5 +1,6 @@
 import { ViewMineModel } from '../viewmodel/ViewMineModel';
 import { MineListModel } from '../model/MineModel';
+import { isRefresh } from '../components/isRefresh';
 
 @ComponentV2
 export struct ProfilePage {
@@ -7,37 +8,38 @@ export struct ProfilePage {
   @Param navStack: NavPathStack = new NavPathStack()
 
   build() {
-    Scroll() {
-      Column({ space: 10 }) {
-        this.ProfilePage()
-        List() {
-          ForEach(this.viewmodel.list.slice(0, 4), (i: MineListModel) => {
-            this.ListItemRow(i)
-          })
-        }
-        .divider({
-          strokeWidth: 0.5,
-          color: '#cfcfcf',
-          startMargin: 48,
-          endMargin: 5
-        })
-        .backgroundColor('#fff')
-        .borderRadius(15)
-
-        if (this.viewmodel.list.length > 4) {
+    isRefresh() {
+      Scroll() {
+        Column({ space: 10 }) {
+          this.ProfilePage()
           List() {
-            ForEach(this.viewmodel.list.slice(4, 5), (i: MineListModel) => {
+            ForEach(this.viewmodel.list.slice(0, 4), (i: MineListModel) => {
               this.ListItemRow(i)
             })
           }
+          .divider({
+            strokeWidth: 0.5,
+            color: '#cfcfcf',
+            startMargin: 48,
+            endMargin: 5
+          })
           .backgroundColor('#fff')
           .borderRadius(15)
+
+          if (this.viewmodel.list.length > 4) {
+            List() {
+              ForEach(this.viewmodel.list.slice(4, 5), (i: MineListModel) => {
+                this.ListItemRow(i)
+              })
+            }
+            .backgroundColor('#fff')
+            .borderRadius(15)
+          }
         }
+        .width('90%')
+        .height('100%')
       }
-      .width('90%')
-      .height('100%')
     }
-    .width('100%')
   }
 
   @Builder
@@ -69,6 +71,9 @@ export struct ProfilePage {
     .borderRadius(14)
     .backgroundColor('#fff')
     .padding({ left: 10 })
+    .onClick(() => {
+      this.navStack.pushPath({ name: 'LoginPage' })
+    })
 
   }
 
