@@ -7,6 +7,8 @@ import { ViewGoodsModel } from '../viewmodel/ViewHomeModel';
 import { CartViewModel } from '../viewmodel/CartViewModel';
 import { SymbolGlyphModifier } from '@ohos.arkui.modifier';
 import { SettingPage } from '../view/SettingPage';
+import { AuthViewModel } from '../viewmodel/AuthViewModel';
+import { ViewMineModel } from '../viewmodel/ViewMineModel';
 
 interface TabItem {
   id: number
@@ -36,6 +38,8 @@ struct Index {
   @Local MainGoodsModel: ViewGoodsModel = new ViewGoodsModel()
   // 全局唯一持有的购物车数据源，详情页半屏购物车与后续购物车 Tab 共享同一实例
   @Local MainCartModel: CartViewModel = new CartViewModel()
+  @Local MainAuthModel: AuthViewModel = new AuthViewModel()
+  @Local MainMineModel: ViewMineModel = new ViewMineModel()
   private navStack: NavPathStack = new NavPathStack()
 
   build() {
@@ -51,7 +55,7 @@ struct Index {
             } else if (item.id === 2) {
               Text(item.name + " 尚未开发")
             } else if (item.id === 3) {
-              ProfilePage({ navStack: this.navStack })
+              ProfilePage({ viewmodel: this.MainMineModel, authViewModel: this.MainAuthModel, navStack: this.navStack })
             }
           }
           .tabBar(this.TabItem(item)) //
@@ -70,11 +74,12 @@ struct Index {
   @Builder
   PageMap(name: string) {
     if (name === 'SettingPage') {
-      SettingPage({ navStack: this.navStack })
+      SettingPage({ navStack: this.navStack, Auth: this.MainAuthModel })
     } else if (name === 'AboutPage') {
       AboutPage()
     } else if (name === 'LoginPage') {
-      LoginPage({ navStack: this.navStack })
+      LoginPage({
+        authViewModel: this.MainAuthModel, navStack: this.navStack })
     } else if (name === 'GoodsDetailPage') {
       // 商品详情页：仅一个模板页面，数据由 ViewHomeModel 中的 currentGoods 驱动；
       // 同时注入共享购物车数据源，供半屏购物车使用

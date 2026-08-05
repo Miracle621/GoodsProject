@@ -1,5 +1,6 @@
 import { ProfileModel } from '../model/ProfileModel'
 import { AboutModel, MineListModel, SettingListModel } from '../model/MineModel'
+import { AuthViewModel } from './AuthViewModel'
 
 @ObservedV2
 export class ViewMineModel {

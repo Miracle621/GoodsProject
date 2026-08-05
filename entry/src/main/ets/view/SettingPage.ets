@@ -7,8 +7,6 @@ export struct SettingPage {
   @Param SettingList: ViewMineModel = new ViewMineModel()
   @Param Auth: AuthViewModel = new AuthViewModel()
   @Param navStack: NavPathStack = new NavPathStack()
-  @Local showLogout: boolean = false
-  @Local isLogin: boolean = true
 
   build() {
     NavDestination() {
@@ -35,7 +33,7 @@ export struct SettingPage {
         .backgroundColor('#fff')
         .borderRadius(15)
 
-        if (this.isLogin) {
+        if (this.Auth.isLogin) {
           this.LogoutButton()
         }
       }
@@ -96,12 +94,10 @@ export struct SettingPage {
       secondaryButton: {
         value: '退出登录', fontColor: Color.Red, action: () => {
           this.navStack.pop()
-          this.isLogin = false
+          this.Auth.logout()
           this.getUIContext().getPromptAction().showToast({ message: '已退出登录' })
         }
       }
-
-
     })
   }
 }

@@ -1,63 +1,62 @@
+import {
+  clearAccessToken,
+  clearUserInfo,
+  getAccessToken,
+  getUserInfo,
+  setAccessToken,
+  setUserInfo
+} from '../common/ApiConfig';
 import { AuthModel } from '../model/AuthModel';
+import { AuthRepository } from '../model/AuthRepository';
 
-/**
- * 登录/登出视图模型
- *
- * 用于模拟用户的登录与登出流程，内置一个测试账号 admin/123456。
- * 状态通过 @ObservedV2 + @Trace 管理，页面可直接响应状态变化。
- */
 @ObservedV2
 export class AuthViewModel {
-  @Trace isLogin: boolean = false                       // 当前是否已登录
+  @Trace isLogin: boolean = false // 当前是否已登录
   @Trace currentUser: AuthModel | undefined = undefined // 当前登录用户，未登录时为 undefined
-  private adminAccount: AuthModel = new AuthModel('1', 'admin', '123456', '商城用户') // 内置模拟账号
+  @Trace isLoading: boolean = false //  控制按钮 loading 态
+  @Trace errorMsg: string = '' //  错误提示信息
 
-  /**
-   * 构造方法：初始化模拟数据
-   */
   constructor() {
-    this.initData()
+    this.restoreSession()
   }
 
-  /**
-   * 初始化内置模拟账号
-   */
-  private initData(): void {
-    this.adminAccount = new AuthModel('1', 'admin', '123456', '商城用户')
+  async login(username: string, password: string): Promise<boolean> {
+    this.isLoading = true
+    this.errorMsg = ''
+    try {
+      const user = await AuthRepository.login(username, password) //  直接调类
+      setAccessToken(user.accessToken)
+      setUserInfo(user)
+      this.currentUser = user
+      this.isLogin = true
+      return true
+    } catch (err) {
+      this.errorMsg = (err as Error).message
+      return false
+    } finally {
+      this.isLoading = false
+    }
   }
 
-  /**
-   * 模拟登录
-   *
-   * 校验账号密码是否与内置账号一致，通过 setTimeout 延迟 1s 模拟网络请求。
-   * 登录成功后回填 currentUser 并将 isLogin 置为 true。
-   *
-   * @param username 登录账号
-   * @param password 登录密码
-   * @returns Promise<boolean> 登录是否成功
-   */
-  login(username: string, password: string): Promise<boolean> {
-    return new Promise<boolean>((resolve) => {
-      setTimeout(() => {
-        if (username === this.adminAccount.username && password === this.adminAccount.password) {
-          this.isLogin = true
-          this.currentUser = this.adminAccount
-          resolve(true)
-        } else {
-          this.isLogin = false
-          this.currentUser = undefined
-          resolve(false)
-        }
-      }, 1000)
-    })
+
+  async register(username: string, password: string, nickname: string): Promise<boolean> {
+    this.isLoading = true
+    this.errorMsg = ''
+    try {
+      await AuthRepository.register(username, password, nickname) //  直接调类
+      return await this.login(username, password) //  自动登录 拿 token
+    } catch (err) {
+      this.errorMsg = (err as Error).message
+      return false
+    } finally {
+      this.isLoading = false
+    }
   }
 
-  /**
-   * 模拟登出
-   *
-   * 清空当前登录用户并将登录状态置为 false。
-   */
   logout(): void {
+    AuthRepository.logout()
+    clearAccessToken()
+    clearUserInfo()
     this.isLogin = false
     this.currentUser = undefined
   }
@@ -78,5 +77,14 @@ export class AuthViewModel {
    */
   getUser(): AuthModel | undefined {
     return this.currentUser
+  }
+
+  private restoreSession(): void {
+    const token = getAccessToken()
+    const user = getUserInfo()
+    if (token && user) {
+      this.isLogin = true
+      this.currentUser = user
+    }
   }
 }

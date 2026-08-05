@@ -1,12 +1,14 @@
 import { isRefresh } from '../components/isRefresh';
+import { AuthViewModel } from '../viewmodel/AuthViewModel';
 
 @ComponentV2
 export struct LoginPage {
+  @Param authViewModel: AuthViewModel = new AuthViewModel()
   @Param navStack: NavPathStack = new NavPathStack()
   @Local isRegister: boolean = false
   @Local isPasswordShow: boolean = false
-  @Local username: string = 'admin'
-  @Local password: string = '123456'
+  @Local username: string = ''
+  @Local password: string = ''
   @Local confirmPassword: string = ''
   @Local isAgree: boolean = false
 
@@ -94,7 +96,13 @@ export struct LoginPage {
   }
 
   @Builder
-  InputCard(icon: Resource, placeholder: string, text: string, isPassword: boolean, onChange: (v: string) => void) {
+  InputCard(icon:
+    Resource, placeholder:
+    string, text:
+    string, isPassword:
+    boolean, onChange:
+    (v: string) => void
+  ) {
     Row({ space: 10 }) {
       SymbolGlyph(icon)
         .fontSize(20)
@@ -145,7 +153,7 @@ export struct LoginPage {
 
   @Builder
   SubmitButton() {
-    Button(this.isRegister ? '注 册' : '登 录')
+    Button(this.authViewModel.isLoading ? '' : (this.isRegister ? '注 册' : '登 录')) //  二次三目运算符
       .width('100%')
       .height(48)
       .borderRadius(24)
@@ -154,19 +162,10 @@ export struct LoginPage {
       .fontWeight(600)
       .fontColor('#fff')
       .margin({ top: 15, bottom: 10 })
+      .enabled(!this.authViewModel.isLoading)
+      .opacity(this.authViewModel.isLoading ? 0.6 : 1)
       .onClick(() => {
-        if (!this.username || !this.password) {
-          this.getUIContext().getPromptAction().showToast({ message: '请输入账号和密码' })
-        } else if (this.isRegister && this.password !== this.confirmPassword) {
-          this.getUIContext().getPromptAction().showToast({ message: '两次输入的密码不一致' })
-        } else if (!this.isAgree) {
-          this.getUIContext().getPromptAction().showToast({ message: '请先阅读并同意用户协议' })
-        } else {
-          this.getUIContext().getPromptAction().showToast({ message: this.isRegister ? '注册成功' : '登录成功' })
-          setTimeout(() => {
-            this.navStack.pop()
-          }, 1000)
-        }
+        this.handleSubmit()
       })
   }
 
@@ -191,4 +190,31 @@ export struct LoginPage {
     .justifyContent(FlexAlign.Center)
     .margin({ top: 5 })
   }
+
+  private handleSubmit(): void {
+    if (!this.username || !this.password) {
+      this.getUIContext().getPromptAction().showToast({ message: '请输入账号和密码' })
+      return
+    }
+    if (this.isRegister && this.password !== this.confirmPassword) {
+      this.getUIContext().getPromptAction().showToast({ message: '两次输入的密码不一致' })
+      return
+    }
+    if (!this.isAgree) {
+      this.getUIContext().getPromptAction().showToast({ message: '请先阅读并同意用户协议' })
+      return
+    }
+    const vm = this.authViewModel
+    const p = this.isRegister ? vm.register(this.username, this.password, this.username) :
+      vm.login(this.username, this.password)
+    p.then((ok: boolean) => {
+      if (ok) {
+        this.getUIContext().getPromptAction().showToast({ message: this.isRegister ? '注册成功' : '登录成功' })
+        this.navStack.pop()
+      } else {
+        this.getUIContext().getPromptAction().showToast({ message: this.authViewModel.errorMsg || '操作失败' })
+      }
+    })
+  }
 }
+
