@@ -9,6 +9,7 @@ import { SymbolGlyphModifier } from '@ohos.arkui.modifier';
 import { SettingPage } from '../view/SettingPage';
 import { AuthViewModel } from '../viewmodel/AuthViewModel';
 import { ViewMineModel } from '../viewmodel/ViewMineModel';
+import { PersonalCenter } from '../view/PersonalCenter';
 
 interface TabItem {
   id: number
@@ -55,7 +56,7 @@ struct Index {
             } else if (item.id === 2) {
               Text(item.name + " 尚未开发")
             } else if (item.id === 3) {
-              ProfilePage({ viewmodel: this.MainMineModel, authViewModel: this.MainAuthModel, navStack: this.navStack })
+              ProfilePage({ home: this.MainMineModel, authViewModel: this.MainAuthModel, navStack: this.navStack })
             }
           }
           .tabBar(this.TabItem(item)) //
@@ -79,11 +80,14 @@ struct Index {
       AboutPage()
     } else if (name === 'LoginPage') {
       LoginPage({
-        authViewModel: this.MainAuthModel, navStack: this.navStack })
+        authViewModel: this.MainAuthModel, navStack: this.navStack
+      })
     } else if (name === 'GoodsDetailPage') {
       // 商品详情页：仅一个模板页面，数据由 ViewHomeModel 中的 currentGoods 驱动；
       // 同时注入共享购物车数据源，供半屏购物车使用
       GoodsDetailPage({ goods: this.MainGoodsModel, cart: this.MainCartModel, navStack: this.navStack })
+    } else if (name === 'PersonalCenter') {
+      PersonalCenter({ navStack: this.navStack, auth: this.MainAuthModel, profile: this.MainMineModel.profile })
     }
   }
 

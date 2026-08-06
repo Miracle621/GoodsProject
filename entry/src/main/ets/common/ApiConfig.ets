@@ -9,8 +9,9 @@ export const BASE_URL: string = `${SERVER_ROOT}/api/v1`
 
 const TOKEN_KEY: string = 'auth_token'
 
+@ObservedV2
 class TokenStore {
-  token: string = ''
+  @Trace token: string = ''
 }
 
 export function getAccessToken() {
@@ -36,21 +37,22 @@ export function clearAccessToken() {
 
 const USER_KEY: string = 'auth_user'
 
+@ObservedV2
 class UserStore {
-  user: AuthModel = new AuthModel(0, '', '', '')
+  @Trace user: AuthModel = new AuthModel(0, '', '', '')
 }
 
 export function getUserInfo(): AuthModel | undefined {
   const store = PersistenceV2.connect(UserStore, USER_KEY, () => new UserStore())
-  return store?.user ?? undefined
+  return store && store.user.id > 0 ? store.user : undefined
 }
 
 export function setUserInfo(user: AuthModel): void {
   const store = PersistenceV2.connect(UserStore, USER_KEY, () => new UserStore())
   if (store) {
     store.user = user
+    PersistenceV2.save(USER_KEY)
   }
-  PersistenceV2.save(USER_KEY)
 }
 
 export function clearUserInfo(): void {

@@ -8,7 +8,7 @@ import { resolveUrl } from '../common/ApiConfig';
 export struct ProfilePage {
   @Local showFallback: boolean = false;
   @Param authViewModel: AuthViewModel = new AuthViewModel()
-  @Param viewmodel: ViewMineModel = new ViewMineModel
+  @Param home: ViewMineModel = new ViewMineModel
   @Param navStack: NavPathStack = new NavPathStack()
 
   build() {
@@ -17,7 +17,7 @@ export struct ProfilePage {
         Column({ space: 10 }) {
           this.ProfilePage()
           List() {
-            ForEach(this.viewmodel.list.slice(0, 4), (i: MineListModel) => {
+            ForEach(this.home.list.slice(0, 4), (i: MineListModel) => {
               this.ListItemRow(i)
             })
           }
@@ -30,9 +30,9 @@ export struct ProfilePage {
           .backgroundColor('#fff')
           .borderRadius(15)
 
-          if (this.viewmodel.list.length > 4) {
+          if (this.home.list.length > 4) {
             List() {
-              ForEach(this.viewmodel.list.slice(4, 5), (i: MineListModel) => {
+              ForEach(this.home.list.slice(4, 5), (i: MineListModel) => {
                 this.ListItemRow(i)
               })
             }
@@ -67,16 +67,16 @@ export struct ProfilePage {
             .onError(() => {
               this.showFallback = true //  网络加载失败回退图标
             })
-            .onComplete(()=>{
+            .onComplete(() => {
               this.showFallback = false // 加载成功 → 清除回退（换账号后新头像成功即恢复）
             })
           if (this.showFallback) {
-            SymbolGlyph(this.viewmodel.profile.avatar)
+            SymbolGlyph(this.home.profile.avatar)
               .fontSize(28)
               .fontColor(['#fff'])
           }
         } else {
-          SymbolGlyph(this.viewmodel.profile.avatar)
+          SymbolGlyph(this.home.profile.avatar)
             .fontSize(28)
             .fontColor(['#fff'])
         }
@@ -89,7 +89,7 @@ export struct ProfilePage {
       .height(48)
 
       Text(this.authViewModel.isLogin && this.authViewModel.currentUser ? this.authViewModel.currentUser.nickname :
-        this.viewmodel.profile.user)
+        this.home.profile.user)
         .fontSize(18)
         .flexGrow(1) //  分配父组件的剩余空间
     }
@@ -101,7 +101,7 @@ export struct ProfilePage {
       if (!this.authViewModel.isLogin) {
         this.navStack.pushPath({ name: 'LoginPage' })
       } else {
-        this.navStack.pushPath({ name: 'UserDetailsPage' })
+        this.navStack.pushPath({ name: 'PersonalCenter' })
       }
     })
 

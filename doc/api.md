@@ -4,10 +4,11 @@
 
 - Base URL：`http://<host>:8080/api/v1`
 - 统一响应格式：`{"code": 0, "message": "success", "data": ...}`
-    - `code`：业务错误码，`0` 表示成功（见第 2 节错误码表）
-    - `message`：提示信息，可直接展示给用户
-    - `data`：业务数据，成功时为对象或 `null`
-- 认证方式：请求头 `Authorization: Bearer <access_token>`（登录接口返回）
+  - `code`：业务错误码，`0` 表示成功（见第 2 节错误码表）
+  - `message`：提示信息，可直接展示给用户
+  - `data`：业务数据，成功时为对象或 `null`
+- 认证方式：请求头 `Authorization: Bearer <access_token>`（登录接口返回）；页面级访问（跳转页 `/p/:id`）无法自定义请求头，可改在 cookie `access_token` 中携带（两者等价，Auth 中间件自动回退）
+- **除静态资源（`/static`）外，全部业务接口（含商城浏览与跳转页）均需登录**
 - 时间格式：RFC3339，如 `2026-08-03T02:33:14+08:00`
 - 请求头 `X-Request-ID`（可选）：传入后响应原样回显，配合日志排查问题
 - CORS 已放开（`*`），H5/小程序调试不受跨域限制
@@ -32,12 +33,21 @@
 | 3001 | 动态不存在或已删除 | 200 |
 | 3002 | 无权操作该动态（只能操作自己的） | 200 |
 | 3003 | 发布动态过于频繁 | 200 |
+| 4001 | 商品不存在或已下架 | 200 |
+| 4002 | 无权操作该商品（只能操作自己创建的） | 200 |
+| 4003 | 分类不存在 | 200 |
+| 4101 | 轮播图不存在或已删除 | 200 |
+| 4102 | 无权操作该轮播图（只能操作自己创建的） | 200 |
+| 4201 | 资源不存在或已删除 | 200 |
+| 4202 | 无权操作该资源（只能操作自己上传的） | 200 |
+| 4301 | 跳转页不存在或已删除 | 200 |
+| 4302 | 无权操作该跳转页（只能操作自己创建的） | 200 |
 
 > 纯业务错误（200x）返回 HTTP 200、以 `code` 区分；参数/鉴权类错误（100x）同时携带对应的 HTTP 状态码。
 
 ## 3. 接口列表
 
-> 除 3.1-3.2（注册/登录）外，其余接口均需携带 `Authorization: Bearer <access_token>`。
+> 除 3.1-3.3（注册/登录/刷新令牌）外，其余接口均需携带 `Authorization: Bearer <access_token>`。
 > 列表类接口使用统一分页参数：`page`（从 1 开始，默认 1）、`size`（默认 10，最大 50），响应统一为 `{items, total, page, size, has_more}`。
 
 ### 3.1 注册
@@ -103,6 +113,7 @@
   "message": "success",
   "data": {
     "access_token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",
+    "refresh_token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",
     "token_type": "Bearer",
     "expires_in": 7199,
     "user": {
@@ -119,11 +130,47 @@
 
 注意事项：
 
-- 令牌有效期默认 2 小时（`config.yaml` 中 `jwt.access_expire` 可调）
+- `access_token` 有效期默认 2 小时（`config.yaml` 中 `jwt.access_expire` 可调），`refresh_token` 有效期默认 7 天（`jwt.refresh_expire` 可调）
+- **滑动续期**：`access_token` 剩余有效期不足一半时，携带它访问任意受保护接口，服务端会在响应头 `X-New-Access-Token` 返回新令牌，客户端应替换本地保存的 `access_token`；续期有绝对上限（`jwt.access_max_life`，默认 24h），达到上限后必须用 `refresh_token` 换新，防止令牌无限续期使 `refresh_token` 失去意义
+- 滑动续期不吊销旧令牌：旧令牌在自身剩余有效期内仍可用（JWT 无状态特性，演示环境简化）
+- `refresh_token` 不可当作 `access_token` 使用（请求头携带会返回 `1002`），只用于 3.3 刷新接口
 - 用户名不存在与密码错误统一返回 `2003「用户名或密码错误」`，不暴露用户名是否已注册
 - 连续失败 5 次，账号临时锁定 15 分钟，返回 `2004`
 
-### 3.3 用户资料
+### 3.3 刷新令牌
+
+`POST /auth/refresh`
+
+请求体：
+
+```json
+{
+  "refresh_token": "登录接口返回的 refresh_token"
+}
+```
+
+响应示例：
+
+```json
+{
+  "code": 0,
+  "message": "success",
+  "data": {
+    "access_token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",
+    "token_type": "Bearer",
+    "expires_in": 7199
+  }
+}
+```
+
+注意事项：
+
+- 每次调用都会签发一个全新的 `access_token`，可用于失效后换新，也可在 `access_token` 即将过期时提前续期
+- 刷新会重置滑动续期上限（新的 `access_token` 的 `max_exp` 从刷新时刻重新起算）
+- `refresh_token` 不轮换、不记状态：同一令牌在有效期内可反复使用，登出拉黑仅对 `access_token` 生效（重启即失效的内存黑名单）
+- 令牌过期、类型不符（传了 `access_token`）、用户已删除均返回 `1002`；账号被禁用返回 `2004`
+
+### 3.4 用户资料
 
 `GET /user/profile`
 
@@ -150,7 +197,7 @@ Authorization: Bearer <access_token>
 }
 ```
 
-### 3.4 修改资料
+### 3.5 修改资料
 
 `PUT /user/profile`
 
@@ -168,14 +215,14 @@ Authorization: Bearer <access_token>
 | nickname | 是 | 1-32 字符 |
 | avatar | 否 | ≤500 字符；通常是头像上传接口的返回值 |
 
-响应示例：更新后的用户对象（同 3.3）。
+响应示例：更新后的用户对象（同 3.4）。
 
 注意事项：
 
 - 只传 `nickname` 时头像保持不变；传 `avatar` 时替换头像，并自动清理旧头像文件（仅本站上传的）
 - 换头像的推荐流程：先调 5.1 上传头像拿到 URL，再随本接口提交
 
-### 3.5 登出
+### 3.6 登出
 
 `POST /auth/logout`
 
@@ -189,8 +236,9 @@ Authorization: Bearer <access_token>
 
 注意事项：
 
-- 当前令牌加入内存黑名单，剩余有效期内立即失效（再访问返回 `1002`）
+- 当前 `access_token` 加入内存黑名单，剩余有效期内立即失效（再访问返回 `1002`）
 - 黑名单存于内存，服务重启后清空——演示环境特性；APP 端登出后仍应删除本地 token
+- 仅拉黑 `access_token`，`refresh_token` 不受影响
 
 ## 4. 发现模块（动态，类似微博）
 
@@ -233,7 +281,39 @@ Authorization: Bearer <access_token>
 
 注意事项：同一用户 10 秒内只能发布一条，超频返回 `3003`（演示防刷屏机制）。
 
-### 4.2 删除动态
+### 4.2 修改动态
+
+`PUT /feed/posts/:id`
+
+请求体：
+
+```json
+{
+  "content": "今天发现了一家超好吃的甜品店，更新一下地址 🍰",
+  "images": ["https://cdn.demo.com/a.jpg"]
+}
+```
+
+| 字段 | 必填 | 规则 |
+|---|---|---|
+| content | 是 | 1-500 字符 |
+| images | 否 | 最多 9 张图片 URL，每张 ≤500 字符（URL 通过 5.2 图片上传接口获取） |
+
+响应示例：修改后的动态对象（结构同 4.5 列表项）。
+
+注意事项：
+
+- 仅作者本人可修改，修改他人动态返回 `3002`；动态不存在或已删除返回 `3001`
+- 字段全量替换：未传 `images` 视为清空图片；需保留旧图请回传原 `images`
+- 修改不重置发布时间与点赞/评论数，`created_at` 保持不变
+
+### 4.3 我的动态
+
+`GET /feed/my-posts?page=1&size=10`
+
+按发布时间倒序，返回当前登录用户已发布的动态列表。响应结构同 4.5 发现页列表（统一分页结构，`items` 中每项包含 `author`、`liked` 等字段）。
+
+### 4.4 删除动态
 
 `DELETE /feed/posts/:id`
 
@@ -245,7 +325,7 @@ Authorization: Bearer <access_token>
 { "code": 0, "message": "success", "data": null }
 ```
 
-### 4.3 动态列表（发现页时间线）
+### 4.5 动态列表（发现页时间线）
 
 `GET /feed/posts?page=1&size=10`
 
@@ -278,13 +358,13 @@ Authorization: Bearer <access_token>
 }
 ```
 
-### 4.4 动态详情
+### 4.6 动态详情
 
 `GET /feed/posts/:id`
 
 响应结构与列表项一致（`data` 为单个动态对象）。
 
-### 4.5 点赞 / 取消点赞
+### 4.7 点赞 / 取消点赞
 
 `POST /feed/posts/:id/like`
 
@@ -296,7 +376,7 @@ Authorization: Bearer <access_token>
 { "code": 0, "message": "success", "data": { "liked": true } }
 ```
 
-### 4.6 发表评论
+### 4.8 发表评论
 
 `POST /feed/posts/:id/comments`
 
@@ -326,11 +406,23 @@ Authorization: Bearer <access_token>
 }
 ```
 
-### 4.7 评论列表
+### 4.9 评论列表
 
 `GET /feed/posts/:id/comments?page=1&size=10`
 
 按时间正序（最早在前），响应为统一分页结构。
+
+### 4.10 删除评论
+
+`DELETE /feed/posts/:id/comments/:comment_id`
+
+仅评论作者本人可删除，删除他人评论返回 `3002`；评论不存在/已删除或与路径动态不匹配返回 `3001`；删除后列表不再可见（软删除），动态的 `comment_count` 同步减一。
+
+响应示例：
+
+```json
+{ "code": 0, "message": "success", "data": null }
+```
 
 ## 5. 文件上传
 
@@ -373,6 +465,7 @@ curl -X POST http://<host>:8080/api/v1/user/avatar \
 - 上传成功后自动删除旧头像文件（仅本站上传的），图片 URL 即时生效
 - 类型不支持返回 `2201`，超过大小限制返回 `2202`（请求体由 `MaxBytesReader` 硬性截断，防止超大文件拖垮服务）
 - 演示环境存储于本地 `uploads/avatars` 目录，生产环境应替换为对象存储并返回 CDN URL
+- 上传成功登记资源表（类型 `avatars`）；换头像/改资料替换后，旧头像的资源登记与磁盘文件会一并失效
 - `feed` 模块中作者信息（`author.avatar`）、注册/登录返回的 `user.avatar` 同样会返回该 URL，APP 端图片组件统一拼接即可
 
 ### 5.2 上传动态图片
@@ -407,10 +500,139 @@ curl -X POST http://<host>:8080/api/v1/upload/image \
 注意事项：
 
 - 返回的 `url` 为相对路径，APP 端拼接 Base URL 后可直接预览
-- 发布动态时把该 URL 放入 `images` 数组（最多 9 张）；服务端不做图片与动态的关联绑定，未随动态使用的图片成为孤儿文件，由后续运维清理（演示环境简化设计）
+- 发布动态时把该 URL 放入 `images` 数组（最多 9 张）；服务端不做图片与动态的关联绑定
+- 每次上传都会登记到资源表（商家后台「资源管理」可见，见 `docs/api-mgmt.md` 第 7 章），删除资源会连磁盘文件一并移除
 - 文件存储于本地 `uploads/images` 目录
 
-## 6. 参数校验
+## 6. 商城客户端浏览（首页与商品）
+
+> 本组接口面向商城 APP/H5 客户端，**需登录**（课程配套：除静态资源外全部业务接口鉴权），与商家后台接口（见 `docs/api-mgmt.md`）明确分离。
+> 商品/轮播图由商家在后台（`/mallmg`）创建维护；分类由系统预置，商家不可管理。
+
+### 6.1 首页轮播图
+
+`GET /shop/home/banners`
+
+无参数。从全部启用的轮播图中**每次随机取 5 张**（不足 5 张时返回全部），每张带标题。点击轮播图跳转地址为 `/p/{landing_page_id}`（跳转页为商家后台富文本创建的 HTML 页面，`landing_page_id=0` 表示无跳转）。
+
+响应示例：
+
+```json
+{
+  "code": 0,
+  "message": "success",
+  "data": [
+    {
+      "id": 1,
+      "title": "新品手机首发",
+      "image": "/static/images/1785722000000000000_ab12cd34.png",
+      "landing_page_id": 1,
+      "landing_page_title": "618 大促专场",
+      "status": 1,
+      "created_at": "2026-08-05T22:40:00+08:00"
+    }
+  ]
+}
+```
+
+### 6.2 首页瀑布流（商品推荐）
+
+`GET /shop/home/feed?page=1&size=10&seed=202608052240`
+
+| 参数 | 必填 | 规则 |
+|---|---|---|
+| page / size | 否 | 统一分页参数（默认 1 / 10，size 最大 50） |
+| seed | 否 | **乱序种子**，见下方说明 |
+
+推荐列表按 `seed` 做**确定性乱序**：同一 `seed` 下商品顺序固定，滚动翻页取下一页**不会重复**已推送过的商品；换一个新的 `seed` 即整体打乱（下拉刷新换一批）。`seed` 不传时按最新上架倒序。
+
+客户端约定：
+
+- 首次进入首页 / 下拉刷新：生成随机 `seed`（如 `Date.now()`），请求第 1 页
+- 继续上滑加载：**沿用同一个 `seed`**，page 递增
+- 只有刷新（重新进入首页 / 下拉刷新）才重新生成 `seed`
+
+响应：统一分页结构，`items` 每项为商品对象（结构同 6.4）。
+
+### 6.3 商品分类
+
+`GET /shop/categories`
+
+响应示例：
+
+```json
+{
+  "code": 0,
+  "message": "success",
+  "data": [
+    { "id": 1, "name": "手机数码" },
+    { "id": 2, "name": "电脑办公" }
+  ]
+}
+```
+
+### 6.4 分类页商品浏览
+
+`GET /shop/products?category_id=1&page=1&size=10&sort=sales`
+
+| 参数 | 必填 | 规则 |
+|---|---|---|
+| category_id | 否 | 按分类筛选；不传查全部 |
+| sort | 否 | `newest`（默认，最新上架）/ `sales`（销量）/ `price_asc` / `price_desc` |
+
+> 商品对象含 `tags` 字段：标签列表（`{"name": "标签名", "color": "颜色值"}`）；含 `specs` 字段：规格组列表（`{"name": "规格名", "values": ["可选值", ...]}`）；`description` 为富文本 HTML（商家后台富文本编辑器生成），客户端详情页需按 HTML 渲染。三者均由商家后台创建商品时设置。
+
+响应示例：
+
+```json
+{
+  "code": 0,
+  "message": "success",
+  "data": {
+    "items": [
+      {
+        "id": 12,
+        "category_id": 1,
+        "category_name": "手机数码",
+        "name": "智能手机 X1",
+        "description": "<p>6.7 英寸 <strong>2K 屏</strong>，5000mAh 大电池</p>",
+        "cover": "/static/images/1785722000000000000_ab12cd34.png",
+        "images": [],
+        "tags": [{ "name": "新品", "color": "#409EFF" }],
+        "specs": [{ "name": "颜色", "values": ["黑色", "白色"] }],
+        "price": 2999,
+        "stock": 100,
+        "sales": 0,
+        "view_count": 5,
+        "status": 1,
+        "created_at": "2026-08-05T22:40:00+08:00"
+      }
+    ],
+    "total": 1,
+    "page": 1,
+    "size": 10,
+    "has_more": false
+  }
+}
+```
+
+### 6.5 商品详情（浏览量统计）
+
+`GET /shop/products/:id`
+
+返回单个商品对象（结构同 6.4 列表项）。**每次成功调用该接口，商品浏览量 `view_count` +1**（商品详细页流量统计，演示环境不做去重）。商品不存在或已下架返回 `4001`。
+
+### 6.6 跳转页访问
+
+`GET /p/:id`
+
+返回完整 HTML 文档（标题已做转义；正文为商家富文本内容原样输出；body 无 margin/padding，并内置 wangEditor 常见组件的默认样式：标题/段落/列表/引用/代码/表格/图片/视频等）。
+
+**需登录**：页面级访问（如 iframe 嵌入）无法自定义请求头，客户端把 `access_token` 写入同名 cookie 即可；携带 `Authorization: Bearer <token>` 头亦可（Auth 中间件自动回退）。页面不存在或已停用返回 404 文本。
+
+> 轮播图（6.1）的 `landing_page_id` 即跳转页 ID，点击轮播图的跳转地址为 `/p/{landing_page_id}`。
+
+## 7. 参数校验
 
 参数缺失或非法统一返回 `1001`，`message` 带字段名与原因，便于 APP 端定位：
 
@@ -421,9 +643,11 @@ curl -X POST http://<host>:8080/api/v1/upload/image \
 }
 ```
 
-## 7. APP 端对接建议
+## 8. APP 端对接建议
 
-1. 登录成功后保存 `access_token`，所有受保护接口统一携带 `Authorization: Bearer <token>`
-2. 收到 `1002`（HTTP 401）视为登录态失效，清除本地 token 并跳转登录页
-3. 业务错误以响应体 `code` 为准判断，HTTP 状态码仅作辅助（100x 与 4xx/5xx 对应）
-4. 后续接口（商品、购物车、订单等）会沿用同样的 `{code, message, data}` 结构与错误码规范
+1. 登录成功后保存 `access_token` 与 `refresh_token`，所有受保护接口统一携带 `Authorization: Bearer <token>`
+2. 每次请求检查响应头 `X-New-Access-Token`：存在则替换本地保存的 `access_token`（滑动续期）
+3. 收到 `1002`（HTTP 401）视为 `access_token` 失效：先携带 `refresh_token` 调 `POST /auth/refresh` 换新令牌；刷新失败（`1002`/`2004`）才清除本地 token 并跳转登录页
+4. 业务错误以响应体 `code` 为准判断，HTTP 状态码仅作辅助（100x 与 4xx/5xx 对应）
+5. 商城首页：先调 6.1 取轮播图（每次随机 5 张），再调 6.2 取瀑布流推荐（`seed` 约定见 6.2）
+6. 商品浏览/详情、首页轮播图/瀑布流等商城接口均需登录（携带 `Authorization: Bearer` 头即可）；跳转页 `/p/:id` 需登录且支持 cookie 携带令牌；商家后台接口单独见 `docs/api-mgmt.md`

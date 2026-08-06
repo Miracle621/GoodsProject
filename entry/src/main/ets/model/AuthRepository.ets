@@ -11,6 +11,8 @@ export class AuthRepository {
     user.username = AuthRepository.readString(data, 'username')
     user.nickname = AuthRepository.readString(data, 'nickname')
     user.avatarUrl = AuthRepository.readString(data, 'avatar')
+    user.status = AuthRepository.readNumber(data, 'status')
+    user.created_at = AuthRepository.readString(data,'created_at')
     return user;
   }
 

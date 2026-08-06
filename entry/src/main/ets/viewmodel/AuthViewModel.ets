@@ -79,6 +79,7 @@ export class AuthViewModel {
     return this.currentUser
   }
 
+
   private restoreSession(): void {
     const token = getAccessToken()
     const user = getUserInfo()
