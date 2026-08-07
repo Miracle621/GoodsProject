@@ -1,4 +1,4 @@
-import { isRefresh } from '../components/isRefresh';
+import { RefreshContainer } from '../components/RefreshContainer';
 import { AuthViewModel } from '../viewmodel/AuthViewModel';
 
 @ComponentV2
@@ -14,7 +14,7 @@ export struct LoginPage {
 
   build() {
     NavDestination() {
-      isRefresh() {
+      RefreshContainer() {
         Column() {
           this.TopMessage()
           this.TabBar()

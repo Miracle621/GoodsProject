@@ -1,10 +1,10 @@
 import { SettingListModel } from '../model/MineModel';
-import { ViewMineModel } from '../viewmodel/ViewMineModel';
+import { MineViewModel } from '../viewmodel/MineViewModel';
 import { AuthViewModel } from '../viewmodel/AuthViewModel';
 
 @ComponentV2
 export struct SettingPage {
-  @Param SettingList: ViewMineModel = new ViewMineModel()
+  @Param SettingList: MineViewModel = new MineViewModel()
   @Param Auth: AuthViewModel = new AuthViewModel()
   @Param navStack: NavPathStack = new NavPathStack()
 

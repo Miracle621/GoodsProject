@@ -1,6 +1,6 @@
-import { ViewMineModel } from '../viewmodel/ViewMineModel';
+import { MineViewModel } from '../viewmodel/MineViewModel';
 import { MineListModel } from '../model/MineModel';
-import { isRefresh } from '../components/isRefresh';
+import { RefreshContainer } from '../components/RefreshContainer';
 import { AuthViewModel } from '../viewmodel/AuthViewModel';
 import { resolveUrl } from '../common/ApiConfig';
 
@@ -8,11 +8,11 @@ import { resolveUrl } from '../common/ApiConfig';
 export struct ProfilePage {
   @Local showFallback: boolean = false;
   @Param authViewModel: AuthViewModel = new AuthViewModel()
-  @Param home: ViewMineModel = new ViewMineModel
+  @Param home: MineViewModel = new MineViewModel()
   @Param navStack: NavPathStack = new NavPathStack()
 
   build() {
-    isRefresh() {
+    RefreshContainer() {
       Scroll() {
         Column({ space: 10 }) {
           this.ProfilePage()

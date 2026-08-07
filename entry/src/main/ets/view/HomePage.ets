@@ -1,19 +1,19 @@
-import { ViewGoodsModel } from '../viewmodel/ViewHomeModel'
+import { HomeViewModel } from '../viewmodel/HomeViewModel'
 import { CategoryModel } from '../model/CategoryModel'
 import { GoodsModel } from '../model/GoodsModel'
 import { SwiperModel } from '../model/SwiperModel'
-import { isRefresh } from '../components/isRefresh'
+import { RefreshContainer } from '../components/RefreshContainer'
 
 const Bg_color: ResourceColor[] = ['#4A90D9', '#E84E4E', '#34B7A7']
 
 @ComponentV2
 export struct HomePage {
-  @Param viewmodel: ViewGoodsModel = new ViewGoodsModel()
+  @Param viewmodel: HomeViewModel = new HomeViewModel()
   @Param navStack:NavPathStack = new NavPathStack()
 
   build() {
     NavDestination(){
-      isRefresh({ toastText: '刷新完成', bgc: $r('sys.color.color_sidebarcontainer_sub_bg') }) {
+      RefreshContainer({ toastText: '刷新完成', bgc: $r('sys.color.color_sidebarcontainer_sub_bg') }) {
         Scroll() {
           Column({ space: 10 }) {
             //  轮播图区域

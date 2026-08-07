@@ -1,7 +1,9 @@
 import { resolveUrl } from '../common/ApiConfig'
-import { isRefresh } from '../components/isRefresh'
+import { RefreshContainer } from '../components/RefreshContainer'
 import { ProfileModel } from '../model/ProfileModel'
 import { AuthViewModel } from '../viewmodel/AuthViewModel'
+import { PersonalCenterViewModel } from '../viewmodel/PersonalCenterViewModel'
+import { BusinessError } from '@kit.BasicServicesKit'
 
 interface Info {
   name: string
@@ -14,13 +16,15 @@ export struct PersonalCenter {
   @Param profile: ProfileModel = new ProfileModel($r('sys.symbol.person_2_fill'), '')
   @Param auth: AuthViewModel = new AuthViewModel()
   @Local showFallback: boolean = false
+  @Local pc: PersonalCenterViewModel = new PersonalCenterViewModel()
 
   build() {
     NavDestination() {
-      isRefresh() {
+      RefreshContainer() {
         Scroll() {
           Column({ space: 10 }) {
             this.MessageInfo()
+            this.changeAvatar()
             List() {
               ForEach(this.buildInfo(), (i: Info) => {
                 this.statusInfo(i)
@@ -88,7 +92,7 @@ export struct PersonalCenter {
         .fontColor($r('sys.color.ohos_id_color_text_tertiary'))
     }
     .width('100%')
-    .padding({ top: 20, bottom: 20 })
+    .padding({ top: 20, bottom: 10 })
     .borderRadius(14)
     .justifyContent(FlexAlign.Center)
   }
@@ -112,6 +116,41 @@ export struct PersonalCenter {
     }
   }
 
+  @Builder
+  changeAvatar() {
+    Column() {
+      Button('更换头像')
+        .fontSize(12)
+        .width(81)
+        .height(35)
+        .buttonStyle(ButtonStyleMode.TEXTUAL)
+        .fontColor($r('sys.color.ohos_id_color_text_secondary'))
+        .backgroundColor($r('sys.color.background_fourth'))
+        .enabled(!this.pc.uploading)
+        .onClick(() => {
+          this.handleUploadAvatar()
+        })
+    }
+    .width('100%')
+    .justifyContent(FlexAlign.Center)
+  }
+
+  // 头像上传入口：委托给 PersonalCenterViewModel，仅负责结果提示
+  private async handleUploadAvatar(): Promise<void> {
+    try {
+      const ok = await this.pc.pickAndUploadAvatar(this.auth)
+      this.getUIContext().getPromptAction().showToast({
+        message: ok ? '头像已更新' : (this.auth.errorMsg || '上传失败，请稍后重试')
+      })
+    } catch (err) {
+      const e = err as BusinessError
+      console.log(`[PersonalCenter] pick/upload avatar failed: ${e.code}, ${e.message}`)
+      this.getUIContext().getPromptAction().showToast({
+        message: this.auth.errorMsg || '头像更新失败，请稍后重试'
+      })
+    }
+  }
+
   buildInfo(): Info[] {
     const u = this.auth.currentUser
     return [
@@ -121,8 +160,10 @@ export struct PersonalCenter {
     ]
   }
 
-  formatTime(t: string): string {
-    if (!t) return '--'
+  private formatTime(t: string): string {
+    if (!t) {
+      return '--'
+    }
     return t.replace('T', ' ').slice(0, 19)
   }
 }

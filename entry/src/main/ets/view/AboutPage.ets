@@ -1,9 +1,9 @@
 import { AboutModel } from '../model/MineModel';
-import { ViewMineModel } from '../viewmodel/ViewMineModel';
+import { MineViewModel } from '../viewmodel/MineViewModel';
 
 @ComponentV2
 export struct AboutPage {
-  @Param about: ViewMineModel = new ViewMineModel()
+  @Param about: MineViewModel = new MineViewModel()
   build() {
     NavDestination() {
       Column({ space: 7 }) {

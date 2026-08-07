@@ -1,5 +1,6 @@
-import { AuthModel } from './AuthModel';
+import { AuthModel } from '../model/AuthModel';
 import { http } from '@kit.NetworkKit';
+import { httpClient } from '../common/HttpClient';
 import { BASE_URL, getAccessToken } from '../common/ApiConfig';
 
 //  网络层：登录/注册
@@ -12,15 +13,14 @@ export class AuthRepository {
     user.nickname = AuthRepository.readString(data, 'nickname')
     user.avatarUrl = AuthRepository.readString(data, 'avatar')
     user.status = AuthRepository.readNumber(data, 'status')
-    user.created_at = AuthRepository.readString(data,'created_at')
+    user.created_at = AuthRepository.readString(data, 'created_at')
     return user;
   }
 
   //  POST /auth/register
   static register(username: string, password: string, nickname?: string): Promise<AuthModel> {
     return new Promise((res, rej) => {
-      const req = http.createHttp()
-      req.request(
+      httpClient.request(
         `${BASE_URL}/auth/register`,
         {
           method: http.RequestMethod.POST,
@@ -41,8 +41,6 @@ export class AuthRepository {
       }).catch((err: Error) => {
         console.error(`[Auth] request failed: ${err.message}`)
         rej(new Error('网络异常，请稍后重试'))
-      }).finally(() => {
-        req.destroy()
       })
     })
   }
@@ -50,8 +48,7 @@ export class AuthRepository {
   // POST /auth/login
   static login(username: string, password: string): Promise<AuthModel> {
     return new Promise((res, rej) => {
-      const req = http.createHttp()
-      req.request(
+      httpClient.request(
         `${BASE_URL}/auth/login`,
         {
           method: http.RequestMethod.POST,
@@ -78,16 +75,13 @@ export class AuthRepository {
       }).catch((err: Error) => {
         console.error(`[Auth] login failed: ${err.message}`)
         rej(new Error('网络异常，请稍后再试'))
-      }).finally(() => {
-        req.destroy()
       })
     })
   }
 
   //  POST /auth/logout
   static logout(): void {
-    const req = http.createHttp()
-    req.request(
+    httpClient.request(
       `${BASE_URL}/auth/logout`,
       {
         method: http.RequestMethod.POST,
@@ -98,8 +92,75 @@ export class AuthRepository {
       }
     ).catch((e: Error) => {
       console.log('登出失败' + e)
-    }).finally(() => {
-      req.destroy()
+    })
+  }
+
+  //  PUT /user/profile
+  static modify(nickname: string, avatar?: string): Promise<AuthModel> {
+    return new Promise((res, rej) => {
+      const body: Record<string, string> = { "nickname": nickname }
+      if (avatar && avatar !== '') {
+        body['avatar'] = avatar
+      }
+      httpClient.request(
+        `${BASE_URL}/user/profile`,
+        {
+          method: http.RequestMethod.PUT,
+          header: {
+            'Content-type': 'application/json',
+            Authorization: `Bearer ${getAccessToken()}`
+          },
+          extraData: JSON.stringify(body)
+        }
+      ).then((resp: http.HttpResponse) => {
+        const root: object = JSON.parse(resp.result as string)
+        const code = AuthRepository.readNumber(root, 'code')
+        const msg = AuthRepository.readString(root, 'message')
+        if (code === 0) {
+          const data = (root as Record<string, object>)['data'] as object
+          res(AuthRepository.parseUser(data))
+        } else {
+          rej(new Error(msg))
+        }
+      }).catch((err: Error) => {
+        console.error(`[Auth] modify profile failed: ${err.message}`)
+        rej(new Error('网络异常，请稍后再试'))
+      })
+    })
+  }
+
+  // POST /user/avatar：上传头像（multipart/form-data，文件字段名 avatar）
+  static uploadAvatar(data: ArrayBuffer, fileName: string): Promise<AuthModel> {
+    const formData: http.MultiFormData = {
+      name: 'avatar',
+      contentType: 'image/jpeg',
+      data: data,
+      remoteFileName: fileName
+    }
+    return new Promise((res, rej) => {
+      httpClient.request(
+        `${BASE_URL}/user/avatar`,
+        {
+          method: http.RequestMethod.POST,
+          header: {
+            'Content-type': 'multipart/form-data',
+            Authorization: `Bearer ${getAccessToken()}`
+          },
+          multiFormDataList: [formData]
+        }
+      ).then((resp: http.HttpResponse) => {
+        const root: object = JSON.parse(resp.result as string)
+        const code = AuthRepository.readNumber(root, 'code')
+        const msg = AuthRepository.readString(root, 'message')
+        if (code === 0) {
+          res(AuthRepository.parseUser((root as Record<string, object>)['data'] as object))
+        } else {
+          rej(new Error(msg))
+        }
+      }).catch((err: Error) => {
+        console.error(`[Auth] upload avatar failed: ${err.message}`)
+        rej(new Error('上传失败，请稍后重试'))
+      })
     })
   }
 

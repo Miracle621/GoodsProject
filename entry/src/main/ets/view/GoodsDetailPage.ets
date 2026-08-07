@@ -1,14 +1,14 @@
-import { ViewGoodsModel } from '../viewmodel/ViewHomeModel'
+import { HomeViewModel } from '../viewmodel/HomeViewModel'
 import { CartViewModel } from '../viewmodel/CartViewModel'
 import { CartSheet } from './CartSheet'
-import { isRefresh } from '../components/isRefresh'
+import { RefreshContainer } from '../components/RefreshContainer'
 
 /**
  * 商品详情页（全局唯一模板页）
  *
- * 本页面不直接接收商品对象，而是复用共享数据源 ViewGoodsModel：
+ * 本页面不直接接收商品对象，而是复用共享数据源 HomeViewModel：
  * 首页点击精选商品 -> findGoodsById() 将对应商品写入 currentGoods -> pushPath 跳转本页
- * -> 本页读取 currentGoods 渲染。数据完全由 ViewHomeModel 中的 Goods 驱动。
+ * -> 本页读取 currentGoods 渲染。数据完全由 HomeViewModel 中的 Goods 驱动。
  *
  * 页面布局分上下两区：
  * - 上区：下拉刷新 + 商品内容（弹性占满剩余空间）
@@ -25,7 +25,7 @@ const Bg_color: ResourceColor[] = ['#4A90D9', '#E84E4E', '#34B7A7']
 export struct GoodsDetailPage {
   @Param navStack: NavPathStack = new NavPathStack()
   // 共享数据源实例（与首页为同一实例），详情数据通过 currentGoods 驱动
-  @Param goods: ViewGoodsModel = new ViewGoodsModel()
+  @Param goods: HomeViewModel = new HomeViewModel()
   // 共享购物车数据源实例（与购物车半屏内容为同一实例）
   @Param cart: CartViewModel = new CartViewModel()
   // bindSheet 半模态开关
@@ -40,7 +40,7 @@ export struct GoodsDetailPage {
         // 上区：下拉刷新 + 内容区，外层 Column 的 layoutWeight 占满底部栏之外的
         // 剩余空间，下拉刷新仅作用于内容区，底部固定栏位置不受影响
         Column() {
-          isRefresh({ toastText: '刷新完成' }) {
+          RefreshContainer({ toastText: '刷新完成' }) {
             Scroll() {
               // currentGoods 为 null 时不渲染，避免未选中商品时出现空指针
               if (this.goods.currentGoods !== null) {

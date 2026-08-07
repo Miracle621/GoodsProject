@@ -1,9 +1,13 @@
 import { ProfileModel } from '../model/ProfileModel'
 import { AboutModel, MineListModel, SettingListModel } from '../model/MineModel'
-import { AuthViewModel } from './AuthViewModel'
 
+/**
+ * “我的”页视图模型
+ *
+ * 集中管理个人中心页（头像信息、功能列表、设置列表、关于信息）的展示数据。
+ */
 @ObservedV2
-export class ViewMineModel {
+export class MineViewModel {
   @Trace profile: ProfileModel = new ProfileModel($r('sys.symbol.person_2_fill'), '登录/注册')
   @Trace list: MineListModel[] = []
   @Trace setting_list: SettingListModel[] = []

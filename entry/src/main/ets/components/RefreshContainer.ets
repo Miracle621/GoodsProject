@@ -1,5 +1,5 @@
 @ComponentV2
-export struct isRefresh {
+export struct RefreshContainer {
   @BuilderParam content: () => void
   @Param onRefresh: () => void = () => {
   }

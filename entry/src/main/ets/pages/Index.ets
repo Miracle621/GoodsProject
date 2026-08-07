@@ -3,12 +3,12 @@ import { HomePage } from '../view/HomePage';
 import { LoginPage } from '../view/LoginPage';
 import { ProfilePage } from '../view/ProfilePage';
 import { GoodsDetailPage } from '../view/GoodsDetailPage';
-import { ViewGoodsModel } from '../viewmodel/ViewHomeModel';
+import { HomeViewModel } from '../viewmodel/HomeViewModel';
 import { CartViewModel } from '../viewmodel/CartViewModel';
 import { SymbolGlyphModifier } from '@ohos.arkui.modifier';
 import { SettingPage } from '../view/SettingPage';
 import { AuthViewModel } from '../viewmodel/AuthViewModel';
-import { ViewMineModel } from '../viewmodel/ViewMineModel';
+import { MineViewModel } from '../viewmodel/MineViewModel';
 import { PersonalCenter } from '../view/PersonalCenter';
 
 interface TabItem {
@@ -21,9 +21,10 @@ interface TabItem {
 const tabItem: TabItem[] = [
   { id: 0, name: '首页', icon: $r('sys.symbol.house') },
   { id: 1, name: '分类', icon: $r('sys.symbol.circle_grid_2x2') },
-  { id: 2, name: '购物车', icon: $r('sys.symbol.cart') },
+  { id: 2, name: '发现', icon: $r('sys.symbol.compass') },
+  { id: 3, name: '购物车', icon: $r('sys.symbol.cart') },
   {
-    id: 3,
+    id: 4,
     name: '我的',
     icon: $r('sys.symbol.person'),
     bgc: $r('sys.color.color_sidebarcontainer_sub_bg')
@@ -36,11 +37,11 @@ const tabItem: TabItem[] = [
 struct Index {
   @Local CurrentTabIndex: number = 0
   // 全局唯一持有的首页/商品数据源，首页与商品详情页共享同一实例，保证数据互通
-  @Local MainGoodsModel: ViewGoodsModel = new ViewGoodsModel()
+  @Local MainGoodsModel: HomeViewModel = new HomeViewModel()
   // 全局唯一持有的购物车数据源，详情页半屏购物车与后续购物车 Tab 共享同一实例
   @Local MainCartModel: CartViewModel = new CartViewModel()
   @Local MainAuthModel: AuthViewModel = new AuthViewModel()
-  @Local MainMineModel: ViewMineModel = new ViewMineModel()
+  @Local MainMineModel: MineViewModel = new MineViewModel()
   private navStack: NavPathStack = new NavPathStack()
 
   build() {
@@ -56,6 +57,8 @@ struct Index {
             } else if (item.id === 2) {
               Text(item.name + " 尚未开发")
             } else if (item.id === 3) {
+              Text(item.name + " 尚未开发")
+            } else if (item.id === 4) {
               ProfilePage({ home: this.MainMineModel, authViewModel: this.MainAuthModel, navStack: this.navStack })
             }
           }
@@ -83,7 +86,7 @@ struct Index {
         authViewModel: this.MainAuthModel, navStack: this.navStack
       })
     } else if (name === 'GoodsDetailPage') {
-      // 商品详情页：仅一个模板页面，数据由 ViewHomeModel 中的 currentGoods 驱动；
+      // 商品详情页：仅一个模板页面，数据由 HomeViewModel 中的 currentGoods 驱动；
       // 同时注入共享购物车数据源，供半屏购物车使用
       GoodsDetailPage({ goods: this.MainGoodsModel, cart: this.MainCartModel, navStack: this.navStack })
     } else if (name === 'PersonalCenter') {
