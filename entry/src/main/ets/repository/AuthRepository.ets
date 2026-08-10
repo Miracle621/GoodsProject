@@ -207,12 +207,12 @@ export class AuthRepository {
   }
 
   //  从一个未知的 JSON 对象中安全地提取一个数字字段。如果该字段不存在、为空（null）、或者类型不是数字，它会安全地返回默认值 0，从而防止程序崩溃
-  static readNumber(obj: object, key: string): number {
+  private static readNumber(obj: object, key: string): number {
     const value = (obj as Record<string, object>)[key]
     return typeof value === 'number' ? value : 0
   }
 
-  static readString(obj: object, key: string): string {
+  private static readString(obj: object, key: string): string {
     const value = (obj as Record<string, object>)[key]
     return typeof value === 'string' ? value : ''
   }

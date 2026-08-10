@@ -10,6 +10,8 @@ import { SettingPage } from '../view/SettingPage';
 import { AuthViewModel } from '../viewmodel/AuthViewModel';
 import { MineViewModel } from '../viewmodel/MineViewModel';
 import { PersonalCenter } from '../view/PersonalCenter';
+import { FeedViewModel } from '../viewmodel/FeedViewModel';
+import { DiscoverPage } from '../view/DiscoverPage';
 import { registerSessionExpiredHandler } from '../common/HttpClient';
 
 interface TabItem {
@@ -43,6 +45,7 @@ struct Index {
   @Local MainCartModel: CartViewModel = new CartViewModel()
   @Local MainAuthModel: AuthViewModel = new AuthViewModel()
   @Local MainMineModel: MineViewModel = new MineViewModel()
+  @Local MainFeedModel: FeedViewModel = new FeedViewModel()
   private navStack: NavPathStack = new NavPathStack()
 
   aboutToAppear(): void {
@@ -65,7 +68,7 @@ struct Index {
             } else if (item.id === 1) {
               Text(item.name + " 尚未开发")
             } else if (item.id === 2) {
-              Text(item.name + " 尚未开发")
+              DiscoverPage({ feed: this.MainFeedModel, navStack: this.navStack })
             } else if (item.id === 3) {
               Text(item.name + " 尚未开发")
             } else if (item.id === 4) {

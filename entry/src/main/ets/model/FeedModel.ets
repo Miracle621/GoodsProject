@@ -1,0 +1,49 @@
+export class FeedAuthor {
+  id: number;
+  username: string;
+  nickname: string;
+  avatar: string = '';
+
+  constructor(id: number = 0, username: string = '', nickname: string = '', avatar: string = '') {
+    this.id = id
+    this.username = username
+    this.nickname = nickname
+    this.avatar = avatar
+  }
+}
+
+@ObservedV2
+export class FeedPost {
+  id: number;
+  author: FeedAuthor;
+  content: string;
+  imagesUrl: string[] = [];
+  imagesCount: number;
+  @Trace likeCount: number;
+  @Trace commentCount: number;
+  createAt: string;
+  @Trace isLike: boolean = false;
+
+  constructor
+  (
+    id: number, author: FeedAuthor, content: string, imagesCount: number, likeCount: number,
+    commentCount: number, isLike: boolean, createAt: string
+  ) {
+    this.id = id
+    this.author = author
+    this.content = content
+    this.imagesCount = imagesCount
+    this.likeCount = likeCount
+    this.commentCount = commentCount
+    this.createAt = createAt
+    this.isLike = isLike
+  }
+}
+
+export class FeedPage {
+  items: FeedPost[] = []
+  total: number = 0
+  page: number = 1
+  size: number = 10
+  hasMore: boolean = false
+}
