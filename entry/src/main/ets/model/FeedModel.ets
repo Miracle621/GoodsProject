@@ -23,6 +23,7 @@ export class FeedPost {
   @Trace commentCount: number;
   createAt: string;
   @Trace isLike: boolean = false;
+  @Trace liking: boolean = false; // 点赞请求在途标记，防并发 toggle
 
   constructor
   (

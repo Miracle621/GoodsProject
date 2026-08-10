@@ -144,6 +144,8 @@ export struct DiscoverPage {
             .fontSize(13)
             .fontColor($r('sys.color.ohos_id_color_text_secondary'))
         }
+        .enabled(!post.liking)
+        .opacity(post.liking ? 0.5 : 1)
         .onClick(() => {
           this.feed.toggleLike(post)
         }) // 直接调用 VM，UI 靠 @Trace 自动刷新

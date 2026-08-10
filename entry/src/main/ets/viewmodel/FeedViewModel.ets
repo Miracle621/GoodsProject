@@ -51,20 +51,29 @@ export class FeedViewModel {
   }
 
   // 点赞：乐观更新 + 服务端校正 + 失败回滚
+  // 同一条动态在途时忽略重复点击，杜绝并发 toggle 导致计数漂移
   toggleLike(post: FeedPost): void {
-    const prevLike = post.isLike
-    const prevCount = post.likeCount
-    post.isLike = !prevLike // 立即切换 UI
-    post.likeCount = prevLike ? prevCount - 1 : prevCount + 1
+    if (post.liking) {
+      return
+    }
+    const from = post.isLike
+    post.liking = true
+    post.isLike = !from // 乐观切换
+    post.likeCount += from ? -1 : 1
     FeedRepository.toggleLike(post.id)
       .then((liked: boolean) => {
-        post.isLike = liked // 以服务端返回为准
-        post.likeCount = liked ? prevCount + 1 : prevCount
+        if (post.isLike !== liked) { // 与在途状态一致时无需调整
+          post.isLike = liked // 以服务端返回为准
+          post.likeCount = Math.max(0, post.likeCount + (liked ? 1 : -1))
+        }
       })
       .catch((err: Error) => {
-        post.isLike = prevLike // 失败回滚
-        post.likeCount = prevCount
+        post.isLike = from // 失败回滚
+        post.likeCount = Math.max(0, post.likeCount + (from ? 1 : -1))
         this.errorMsg = err.message
+      })
+      .finally(() => {
+        post.liking = false
       })
   }
 }
