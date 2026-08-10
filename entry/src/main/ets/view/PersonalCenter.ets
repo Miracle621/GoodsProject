@@ -37,7 +37,7 @@ export struct PersonalCenter {
           this.newNickname = value
         })
         .width('90%')
-        .margin({ bottom: 20 })
+        .margin({ top: 5, bottom: 20 })
         .backgroundColor('#F5F5F5')
         .borderRadius(8)
 
@@ -85,7 +85,7 @@ export struct PersonalCenter {
     NavDestination() {
       RefreshContainer() {
         Scroll() {
-          Column({ space: 10 }) {
+          Column({ space: 7 }) {
             this.MessageInfo()
             this.changeNickname()
             this.changeAvatar()
@@ -116,9 +116,9 @@ export struct PersonalCenter {
 
   @Builder
   changeNickname() {
-    Row() {
-      Text('修改昵称')
-      SymbolGlyph($r('sys.symbol.chevron_right'))
+    Row({space:3}) {
+      Text('修改昵称').fontSize(13).fontColor($r('sys.color.ohos_id_color_toolbar_icon_actived'))
+      SymbolGlyph($r('sys.symbol.chevron_right')).fontSize(13).fontColor([$r('sys.color.ohos_id_color_toolbar_icon_actived')])
     }
     .bindSheet($$this.isShow, this.nicknameSheetBuilder(), {
       height: 280, // 半模态的高度

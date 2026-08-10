@@ -3,7 +3,6 @@ import { MineListModel } from '../model/MineModel';
 import { RefreshContainer } from '../components/RefreshContainer';
 import { AuthViewModel } from '../viewmodel/AuthViewModel';
 import { resolveUrl } from '../common/ApiConfig';
-
 @ComponentV2
 export struct ProfilePage {
   @Local showFallback: boolean = false;
@@ -88,10 +87,19 @@ export struct ProfilePage {
       .width(48)
       .height(48)
 
-      Text(this.authViewModel.isLogin && this.authViewModel.currentUser ? this.authViewModel.currentUser.nickname :
-        this.home.profile.user)
-        .fontSize(18)
-        .flexGrow(1) //  分配父组件的剩余空间
+     Column(){
+       Text(this.authViewModel.isLogin && this.authViewModel.currentUser ? this.authViewModel.currentUser.nickname :
+         this.home.profile.user)
+         .fontSize(18)
+         // .flexGrow(1) //  分配父组件的剩余空间
+       if (this.authViewModel.isLogin && this.authViewModel.currentUser) {
+         Text(`账号：${this.authViewModel.currentUser.username}`)   // 账号用户名
+           .fontSize(12)
+           .fontColor($r('sys.color.ohos_id_color_text_tertiary'))
+           .position({x: 0,y:22})
+       }
+     }
+     .alignItems(HorizontalAlign.Start)
     }
     .height(80)
     .borderRadius(14)
