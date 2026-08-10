@@ -1,5 +1,5 @@
 import {
-  clearAccessToken,
+  clearToken,
   clearUserInfo,
   getAccessToken,
   getUserInfo,
@@ -20,6 +20,7 @@ export class AuthViewModel {
     this.restoreSession()
   }
 
+  //  登录
   async login(username: string, password: string): Promise<boolean> {
     this.isLoading = true
     this.errorMsg = ''
@@ -53,6 +54,7 @@ export class AuthViewModel {
     }
   }
 
+
   async uploadAvatar(data: ArrayBuffer, fileName: string): Promise<boolean> {
     this.isLoading = true
     this.errorMsg = ''
@@ -60,7 +62,7 @@ export class AuthViewModel {
       const user = await AuthRepository.uploadAvatar(data, fileName)
       this.currentUser = user
       setUserInfo(user)
-      this.isLogin = true
+      // 注意：这里不置 isLogin —— 换头像与登录态无关，登录态由 token 生命周期决定
       return true
     } catch (err) {
       this.errorMsg = (err as Error).message
@@ -70,10 +72,26 @@ export class AuthViewModel {
     }
   }
 
+  async updateNickname(newName: string): Promise<boolean> {
+    this.isLoading = true
+    this.errorMsg = ''
+    try {
+      const user = await AuthRepository.modify(newName)
+      this.currentUser = user
+      setUserInfo(user)
+      // 注意：这里不置 isLogin —— 改昵称与登录态无关，登录态由 token 生命周期决定
+      return true
+    } catch (err) {
+      this.errorMsg = (err as Error).message
+      return false
+    } finally {
+      this.isLoading = false
+    }
+  }
 
   logout(): void {
     AuthRepository.logout()
-    clearAccessToken()
+    clearToken()
     clearUserInfo()
     this.isLogin = false
     this.currentUser = undefined
@@ -104,6 +122,18 @@ export class AuthViewModel {
     if (token && user) {
       this.isLogin = true
       this.currentUser = user
+      this.validateSession() //  异步验证：过期自动刷新；刷新失败 HttpClient 已清 token，这里复位内存态
+    }
+  }
+
+  private async validateSession(): Promise<void> {
+    try {
+      const fresh = await AuthRepository.getProfile()
+      this.currentUser = fresh
+      setUserInfo(fresh) //  同步最新昵称/头像
+    } catch (err) {
+      this.isLogin = false
+      this.currentUser = undefined
     }
   }
 }

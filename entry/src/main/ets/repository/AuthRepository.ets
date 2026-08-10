@@ -1,7 +1,7 @@
 import { AuthModel } from '../model/AuthModel';
 import { http } from '@kit.NetworkKit';
 import { httpClient } from '../common/HttpClient';
-import { BASE_URL, getAccessToken } from '../common/ApiConfig';
+import { BASE_URL, getRefreshToken, setRefreshToken } from '../common/ApiConfig';
 
 //  网络层：登录/注册
 export class AuthRepository {
@@ -15,6 +15,28 @@ export class AuthRepository {
     user.status = AuthRepository.readNumber(data, 'status')
     user.created_at = AuthRepository.readString(data, 'created_at')
     return user;
+  }
+
+  // GET /user/profile：开屏验证令牌有效性 / 拉取最新用户信息（authRequest 自动带 Authorization）
+  static getProfile(): Promise<AuthModel> {
+    return new Promise((res, rej) => {
+      httpClient.authRequest(
+        `${BASE_URL}/user/profile`,
+        { method: http.RequestMethod.GET }
+      ).then((response: http.HttpResponse) => {
+        const root: object = JSON.parse(response.result as string)
+        const code = AuthRepository.readNumber(root, 'code')
+        const msg = AuthRepository.readString(root, 'message')
+        if (code === 0) {
+          res(AuthRepository.parseUser((root as Record<string, object>)['data'] as object))
+        } else {
+          rej(new Error(msg))
+        }
+      }).catch((err: Error) => {
+        console.error(`[Auth] getProfile failed: ${err.message}`)
+        rej(new Error('验证登录态失败'))
+      })
+    })
   }
 
   //  POST /auth/register
@@ -65,8 +87,10 @@ export class AuthRepository {
           //  提取核心数据并 Resolve
           const data = (root as Record<string, object>)['data'] as object
           const token = AuthRepository.readString(data, 'access_token')
+          const refreshToken = AuthRepository.readString(data, 'refresh_token') //  新增
           const user = AuthRepository.parseUser(data['user'] as object)
           user.accessToken = token
+          setRefreshToken(refreshToken) // 新增：登录即持久化，供 401 自动刷新
           res(user)
         } else {
           // 5. 业务失败抛出异常 (rej)
@@ -81,14 +105,11 @@ export class AuthRepository {
 
   //  POST /auth/logout
   static logout(): void {
-    httpClient.request(
+    httpClient.authRequest(
       `${BASE_URL}/auth/logout`,
       {
         method: http.RequestMethod.POST,
-        header: {
-          'Content-type': 'application/json',
-          Authorization: `Bearer ${getAccessToken()}`
-        }
+        header: { 'Content-type': 'application/json' }
       }
     ).catch((e: Error) => {
       console.log('登出失败' + e)
@@ -102,14 +123,11 @@ export class AuthRepository {
       if (avatar && avatar !== '') {
         body['avatar'] = avatar
       }
-      httpClient.request(
+      httpClient.authRequest(
         `${BASE_URL}/user/profile`,
         {
           method: http.RequestMethod.PUT,
-          header: {
-            'Content-type': 'application/json',
-            Authorization: `Bearer ${getAccessToken()}`
-          },
+          header: { 'Content-type': 'application/json' },
           extraData: JSON.stringify(body)
         }
       ).then((resp: http.HttpResponse) => {
@@ -138,14 +156,11 @@ export class AuthRepository {
       remoteFileName: fileName
     }
     return new Promise((res, rej) => {
-      httpClient.request(
+      httpClient.authRequest(
         `${BASE_URL}/user/avatar`,
         {
           method: http.RequestMethod.POST,
-          header: {
-            'Content-type': 'multipart/form-data',
-            Authorization: `Bearer ${getAccessToken()}`
-          },
+          header: { 'Content-type': 'multipart/form-data' },
           multiFormDataList: [formData]
         }
       ).then((resp: http.HttpResponse) => {
@@ -164,13 +179,40 @@ export class AuthRepository {
     })
   }
 
+  //  POST /auth/refresh
+  static refresh(): Promise<string> {
+    return new Promise((res, rej) => {
+      httpClient.request(
+        `${BASE_URL}/auth/refresh`,
+        {
+          method: http.RequestMethod.POST,
+          header: { 'Content-type': 'application/json' },
+          extraData: JSON.stringify({ refresh_token: getRefreshToken() })
+        }
+      ).then((response: http.HttpResponse) => {
+        const root: object = JSON.parse(response.result as string)
+        const code = AuthRepository.readNumber(root, 'code')
+        const msg = AuthRepository.readString(root, 'message')
+        if (code === 0) {
+          const data = (root as Record<string, object>)['data'] as object
+          res(AuthRepository.readString(data, 'access_token'))
+        } else {
+          rej(new Error(AuthRepository.readString(root, 'message')))
+        }
+      }).catch((err: Error) => {
+        console.error(`[Auth] refresh failed: ${err.message}`)
+        rej(new Error('刷新登录态失败'))
+      })
+    })
+  }
+
   //  从一个未知的 JSON 对象中安全地提取一个数字字段。如果该字段不存在、为空（null）、或者类型不是数字，它会安全地返回默认值 0，从而防止程序崩溃
-  private static readNumber(obj: object, key: string): number {
+  static readNumber(obj: object, key: string): number {
     const value = (obj as Record<string, object>)[key]
     return typeof value === 'number' ? value : 0
   }
 
-  private static readString(obj: object, key: string): string {
+  static readString(obj: object, key: string): string {
     const value = (obj as Record<string, object>)[key]
     return typeof value === 'string' ? value : ''
   }

@@ -10,6 +10,7 @@ import { SettingPage } from '../view/SettingPage';
 import { AuthViewModel } from '../viewmodel/AuthViewModel';
 import { MineViewModel } from '../viewmodel/MineViewModel';
 import { PersonalCenter } from '../view/PersonalCenter';
+import { registerSessionExpiredHandler } from '../common/HttpClient';
 
 interface TabItem {
   id: number
@@ -43,6 +44,15 @@ struct Index {
   @Local MainAuthModel: AuthViewModel = new AuthViewModel()
   @Local MainMineModel: MineViewModel = new MineViewModel()
   private navStack: NavPathStack = new NavPathStack()
+
+  aboutToAppear(): void {
+    registerSessionExpiredHandler(() => {
+      this.MainAuthModel.isLogin = false
+      this.MainAuthModel.currentUser = undefined
+      this.getUIContext().getPromptAction().showToast({ message: '登录已过期，请重新登录' })
+      this.navStack.pushPathByName('LoginPage', null)
+    })
+  }
 
   build() {
     Navigation(this.navStack) {

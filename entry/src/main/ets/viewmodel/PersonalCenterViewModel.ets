@@ -12,6 +12,8 @@ import { fileIo } from '@kit.CoreFileKit'
 export class PersonalCenterViewModel {
   @Trace uploading: boolean = false
 
+  // @Trace auth: AuthViewModel = new AuthViewModel()
+
   /**
    * 选图并上传头像
    *
@@ -39,6 +41,17 @@ export class PersonalCenterViewModel {
     } finally {
       this.uploading = false
     }
+  }
+
+  /**
+   * 修改昵称：直接委托给 AuthViewModel（页面层唯一提交入口调用）
+   *
+   * @param auth    登录/用户视图模型
+   * @param newName 新昵称（已由页面做过非空校验）
+   * @returns true 表示修改成功；false 表示失败（错误信息在 auth.errorMsg 中）
+   */
+  updateNickname(auth: AuthViewModel, newName: string): Promise<boolean> {
+    return auth.updateNickname(newName)
   }
 
   // 通过 file URI 读取图片为 ArrayBuffer

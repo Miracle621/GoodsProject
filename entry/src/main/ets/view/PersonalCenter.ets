@@ -10,6 +10,7 @@ interface Info {
   status: string | number
 }
 
+
 @ComponentV2
 export struct PersonalCenter {
   @Param navStack: NavPathStack = new NavPathStack()
@@ -17,6 +18,68 @@ export struct PersonalCenter {
   @Param auth: AuthViewModel = new AuthViewModel()
   @Local showFallback: boolean = false
   @Local pc: PersonalCenterViewModel = new PersonalCenterViewModel()
+  @Local newNickname: string = ''
+  @Local private isShow: boolean = false
+
+  @Builder
+  nicknameSheetBuilder() {
+    Column() {
+      Text('修改昵称')
+        .fontSize(20)
+        .fontWeight(FontWeight.Medium)
+        .margin({ top: 20, bottom: 10 })
+
+      TextInput({
+        placeholder: '请输入新昵称',
+        text: this.newNickname
+      })
+        .onChange((value: string) => {
+          this.newNickname = value
+        })
+        .width('90%')
+        .margin({ bottom: 20 })
+        .backgroundColor('#F5F5F5')
+        .borderRadius(8)
+
+      Row() {
+        Button('取消')
+          .width('40%')
+          .backgroundColor('#E0E0E0')
+          .fontColor(Color.Black)
+          .onClick(() => {
+            this.isShow = false; // 关闭半模态
+            this.newNickname = ''; // 清空输入
+          })
+
+        Button('确认')
+          .width('40%')
+          .backgroundColor('#007AFF')
+          .fontColor(Color.White)
+          .onClick(() => {
+            // 调用修改昵称的方法
+            const nickname = this.newNickname
+            if (nickname.trim().length === 0) {
+              return
+            }
+            this.pc.updateNickname(this.auth, nickname).then((ok: boolean) => {
+              this.getUIContext().getPromptAction().showToast({
+                message: ok ? '昵称已更新' : (this.auth.errorMsg || '修改失败，请稍后重试')
+              })
+            })
+            this.isShow = false; // 关闭半模态
+            this.newNickname = ''; // 清空输入
+          })
+          .enabled(!this.auth.isLoading) // 请求中禁用，防连点
+      }
+      .justifyContent(FlexAlign.SpaceAround)
+      .width('100%')
+      .padding({ bottom: 20 })
+    }
+    .width('100%')
+    .height('100%')
+    .backgroundColor(Color.White)
+    .borderRadius({ topLeft: 16, topRight: 16 })
+  }
 
   build() {
     NavDestination() {
@@ -24,6 +87,7 @@ export struct PersonalCenter {
         Scroll() {
           Column({ space: 10 }) {
             this.MessageInfo()
+            this.changeNickname()
             this.changeAvatar()
             List() {
               ForEach(this.buildInfo(), (i: Info) => {
@@ -48,6 +112,30 @@ export struct PersonalCenter {
     }
     .title('个人中心')
     .backgroundColor($r('sys.color.ohos_id_color_sub_background'))
+  }
+
+  @Builder
+  changeNickname() {
+    Row() {
+      Text('修改昵称')
+      SymbolGlyph($r('sys.symbol.chevron_right'))
+    }
+    .bindSheet($$this.isShow, this.nicknameSheetBuilder(), {
+      height: 280, // 半模态的高度
+      backgroundColor: Color.White,
+      showClose: true, // 显示右上角关闭按钮
+      dragBar: true, // 显示顶部的拖拽条
+      onWillDisappear: () => {
+        // 半模态即将消失时的回调，可在此清空输入
+        this.newNickname = '';
+      }
+    })
+    .onClick(() => {
+      if (this.auth.currentUser) {
+        console.log(this.auth.currentUser.nickname)
+        this.isShow = true
+      }
+    })
   }
 
   @Builder
@@ -135,6 +223,15 @@ export struct PersonalCenter {
     .justifyContent(FlexAlign.Center)
   }
 
+  buildInfo(): Info[] {
+    const u = this.auth.currentUser
+    return [
+      { name: '用户ID:', status: u && u.id > 0 ? u.id : '--' },
+      { name: '注册时间:', status: u ? this.formatTime(u.created_at) : '--' },
+      { name: '账号状态:', status: u ? (u.status === 1 ? '正常' : '异常') : '--' }
+    ]
+  }
+
   // 头像上传入口：委托给 PersonalCenterViewModel，仅负责结果提示
   private async handleUploadAvatar(): Promise<void> {
     try {
@@ -149,15 +246,6 @@ export struct PersonalCenter {
         message: this.auth.errorMsg || '头像更新失败，请稍后重试'
       })
     }
-  }
-
-  buildInfo(): Info[] {
-    const u = this.auth.currentUser
-    return [
-      { name: '用户ID:', status: u && u.id > 0 ? u.id : '--' },
-      { name: '注册时间:', status: u ? this.formatTime(u.created_at) : '--' },
-      { name: '账号状态:', status: u ? (u.status === 1 ? '正常' : '异常') : '--' }
-    ]
   }
 
   private formatTime(t: string): string {
