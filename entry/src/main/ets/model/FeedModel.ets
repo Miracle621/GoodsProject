@@ -48,3 +48,45 @@ export class FeedPage {
   size: number = 10
   hasMore: boolean = false
 }
+
+export class FeedComment {
+  id: number;
+  postId: number;
+  author: FeedAuthor;
+  content: string;
+  createdAt: string;
+
+  constructor(
+    id: number,
+    postId: number,
+    author: FeedAuthor,
+    content: string,
+    createdAt: string
+  ) {
+    this.id = id
+    this.postId = postId
+    this.author = author
+    this.content = content
+    this.createdAt = createdAt
+  }
+}
+
+export class FeedCommentPage {
+  items: FeedComment[] = [];
+  total: number = 0;
+  page: number = 1;
+  hasMore: boolean = false;
+
+  constructor(
+    items: FeedComment[] = [],
+    total: number = 0,
+    page: number = 1,
+    hasMore: boolean = false
+  ) {
+    this.items = items
+    this.total = total
+    this.page = page
+    this.hasMore = hasMore
+  }
+}
+
