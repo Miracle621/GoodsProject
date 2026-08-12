@@ -13,6 +13,8 @@ import { PersonalCenter } from '../view/PersonalCenter';
 import { FeedViewModel } from '../viewmodel/FeedViewModel';
 import { DiscoverPage } from '../view/DiscoverPage';
 import { registerSessionExpiredHandler } from '../common/HttpClient';
+import { PublishPage } from '../view/PublishPage';
+import { PostDetailPage } from '../view/PostDetailPage';
 
 interface TabItem {
   id: number
@@ -39,6 +41,7 @@ const tabItem: TabItem[] = [
 @ComponentV2
 struct Index {
   @Local CurrentTabIndex: number = 0
+  @Local lastTabIndex: number = 0 // 记录上一次停留的 Tab，未登录点「发现」时回退用
   // 全局唯一持有的首页/商品数据源，首页与商品详情页共享同一实例，保证数据互通
   @Local MainGoodsModel: HomeViewModel = new HomeViewModel()
   // 全局唯一持有的购物车数据源，详情页半屏购物车与后续购物车 Tab 共享同一实例
@@ -68,7 +71,7 @@ struct Index {
             } else if (item.id === 1) {
               Text(item.name + " 尚未开发")
             } else if (item.id === 2) {
-              DiscoverPage({ feed: this.MainFeedModel, navStack: this.navStack })
+              DiscoverPage({ feed: this.MainFeedModel, navStack: this.navStack, auth: this.MainAuthModel })
             } else if (item.id === 3) {
               Text(item.name + " 尚未开发")
             } else if (item.id === 4) {
@@ -79,6 +82,15 @@ struct Index {
         })
       }
       .divider({ strokeWidth: 1 })
+      // 未登录点击「发现」Tab：回退到原 Tab 并直接跳转登录页（发现模块需登录）
+      .onChange((index: number) => {
+        if (index === 2 && !this.MainAuthModel.isLogin) {
+          this.CurrentTabIndex = this.lastTabIndex
+          this.navStack.pushPathByName('LoginPage', null)
+          return
+        }
+        this.lastTabIndex = index
+      })
     }
     .backgroundColor($r('sys.color.color_sidebarcontainer_sub_bg'))
     //  通过当前选中的索引 this.CurrentTabIndex 来访问对应项的 name 属性
@@ -104,6 +116,10 @@ struct Index {
       GoodsDetailPage({ goods: this.MainGoodsModel, cart: this.MainCartModel, navStack: this.navStack })
     } else if (name === 'PersonalCenter') {
       PersonalCenter({ navStack: this.navStack, auth: this.MainAuthModel, profile: this.MainMineModel.profile })
+    } else if (name === 'PublishPage') {
+      PublishPage({ navStack: this.navStack, feed: this.MainFeedModel })
+    } else if (name === 'PostDetailPage') {
+      PostDetailPage({ feed: this.MainFeedModel, auth: this.MainAuthModel, navStack: this.navStack })
     }
   }
 

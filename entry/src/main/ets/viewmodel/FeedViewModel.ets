@@ -1,9 +1,18 @@
-import { FeedPage, FeedPost } from '../model/FeedModel';
+import { FeedComment, FeedCommentPage, FeedPage, FeedPost } from '../model/FeedModel';
 import { FeedRepository } from '../repository/FeedRepository';
 
 @ObservedV2
 export class FeedViewModel {
   private static readonly PAGE_SIZE: number = 10 //  后端默认分页大小
+
+  @Trace currentPost: FeedPost | undefined = undefined //  详情页数据源
+  // —— 评论列表状态（帖子级，切换帖子时由 loadComments 重置）——
+  @Trace comments: FeedComment[] = []
+  @Trace commentPage: number = 0 // 已加载页码，0 表示未加载
+  @Trace commentHasMore: boolean = true
+  @Trace commentLoading: boolean = false // 首屏加载（含下拉刷新）
+  @Trace commentLoadingMore: boolean = false // 分页加载
+  @Trace commentPublishing: boolean = false // 发表中，防连点
   @Trace posts: FeedPost[] = []
   @Trace page: number = 1 // 当前已加载页码
   @Trace hasMore: boolean = true //  是否还有下一页
@@ -30,6 +39,26 @@ export class FeedViewModel {
     }).finally(() => {
       this.loading = false
     })
+  }
+
+  // 上滑加载更多评论：防重入 + hasMore 兜底（骨架仿 loadMore）
+  loadMoreComments(postId: number): void {
+    if (!this.commentHasMore || this.commentLoading || this.commentLoadingMore) {
+      return
+    }
+    this.commentLoadingMore = true
+    FeedRepository.getComments(postId, this.commentPage + 1, FeedViewModel.PAGE_SIZE)
+      .then((page: FeedCommentPage) => {
+        this.comments = this.comments.concat(page.items) // 追加，勿覆盖
+        this.commentPage = page.page
+        this.commentHasMore = page.hasMore
+      })
+      .catch((err: Error) => {
+        this.errorMsg = err.message
+      })
+      .finally(() => {
+        this.commentLoadingMore = false
+      })
   }
 
   // 上滑加载更多：防重入 + hasMore 兜底
@@ -75,5 +104,60 @@ export class FeedViewModel {
       .finally(() => {
         post.liking = false
       })
+  }
+
+  // 发表评论：成功后追加到列表尾部（服务端时间正序）+ 同步动态评论数（@Trace 联动列表卡片）
+  publishComment(post: FeedPost, content: string): Promise<boolean> {
+    if (this.commentPublishing) {
+      return Promise.resolve(false)
+    }
+    this.commentPublishing = true
+    return FeedRepository.addComment(post.id, content)
+      .then((comment: FeedComment) => {
+        this.comments = this.comments.concat([comment])
+        post.commentCount += 1
+        return true
+      })
+      .catch((err: Error) => {
+        this.errorMsg = err.message
+        return false
+      })
+      .finally(() => {
+        this.commentPublishing = false
+      })
+  }
+
+  // 首屏 / 刷新：重置到第 1 页（切换帖子时 comments 被整体覆盖，天然清理旧数据）
+  loadComments(postId: number): void {
+    if (this.commentLoading) {
+      return
+    }
+    this.commentLoading = true
+    FeedRepository.getComments(postId, 1, FeedViewModel.PAGE_SIZE)
+      .then((page: FeedCommentPage) => {
+        this.comments = page.items
+        this.commentPage = page.page
+        this.commentHasMore = page.hasMore
+      })
+      .catch((err: Error) => {
+        this.errorMsg = err.message
+      })
+      .finally(() => {
+        this.commentLoading = false
+      })
+  }
+
+  // 删除动态：接口成功后移除本地数据（列表项 + 详情页源），供详情页作者入口调用
+  deletePost(id: number): Promise<boolean> {
+    return FeedRepository.deletePost(id).then(() => {
+      this.posts = this.posts.filter((p: FeedPost) => p.id !== id)
+      if (this.currentPost && this.currentPost.id === id) {
+        this.currentPost = undefined
+      }
+      return true
+    }).catch((err: Error) => {
+      this.errorMsg = err.message
+      return false
+    })
   }
 }
