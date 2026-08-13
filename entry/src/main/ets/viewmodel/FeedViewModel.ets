@@ -1,5 +1,6 @@
 import { FeedComment, FeedCommentPage, FeedPage, FeedPost } from '../model/FeedModel';
 import { FeedRepository } from '../repository/FeedRepository';
+import { getAccessToken } from '../common/ApiConfig';
 
 @ObservedV2
 export class FeedViewModel {
@@ -20,7 +21,12 @@ export class FeedViewModel {
   @Trace loadingMore: boolean = false //  上滑加载更多中
   @Trace errorMsg: string = '' //  最近一次错误信息（View 用它 toast，仿 AuthViewModel.errorMsg）
   constructor() {
-    this.loadFirstPage()
+    // 开屏登录态校验：无本地令牌时不自动拉取发现页数据
+    // 与 HomeViewModel 保持一致，避免未登录冷启动时发起需鉴权请求
+    // 触发会话过期处理器重复跳登录页（首页/发现模块接口均需登录）
+    if (getAccessToken() !== '') {
+      this.loadFirstPage()
+    }
   }
 
   // 首屏 / 下拉刷新：重置到第 1 页

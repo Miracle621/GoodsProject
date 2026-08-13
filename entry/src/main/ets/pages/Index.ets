@@ -57,16 +57,26 @@ struct Index {
       this.MainAuthModel.isLogin = false
       this.MainAuthModel.currentUser = undefined
       this.getUIContext().getPromptAction().showToast({ message: '登录已过期，请重新登录' })
-      this.navStack.pushPathByName('LoginPage', null)
+      this.pushLoginPage()
     })
     // 开屏登录态校验：无本地令牌时优先跳转登录页
     // 首页接口需登录，未登录直接引导登录，避免进首页后因 401 再被弹回
     // 延迟到 Navigation 挂载后再 push，避免路由栈尚未就绪导致跳转丢失
     if (getAccessToken() === '') {
       setTimeout(() => {
-        this.navStack.pushPathByName('LoginPage', null)
+        this.pushLoginPage()
       }, 0)
     }
+  }
+
+  // 跳转登录页（防重入）：登录页已在路由栈中时不再重复 push
+  // 开屏校验、会话过期处理器、Tab 守卫可能并发/先后触发，统一收敛到一处避免叠加登录页
+  private pushLoginPage(): void {
+    const pathNames = this.navStack.getAllPathName()
+    if (pathNames.indexOf('LoginPage') >= 0) {
+      return
+    }
+    this.navStack.pushPathByName('LoginPage', null)
   }
 
   build() {
@@ -95,7 +105,7 @@ struct Index {
       .onChange((index: number) => {
         if ((index === 0 || index === 2) && !this.MainAuthModel.isLogin) {
           this.CurrentTabIndex = this.lastTabIndex
-          this.navStack.pushPathByName('LoginPage', null)
+          this.pushLoginPage()
           return
         }
         this.lastTabIndex = index
