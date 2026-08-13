@@ -5,6 +5,8 @@ import { AuthViewModel } from '../viewmodel/AuthViewModel';
 export struct LoginPage {
   @Param authViewModel: AuthViewModel = new AuthViewModel()
   @Param navStack: NavPathStack = new NavPathStack()
+  @Param onLoginSuccess: () => void = () => {} // 登录/注册成功后回调（Index 注入，用于刷新首页数据）
+  @Param onLoginCancel: () => void = () => {} // 未登录点返回时回调（Index 注入，用于切换到「我的」页）
   @Local isRegister: boolean = false
   @Local isPasswordShow: boolean = false
   @Local username: string = ''
@@ -50,6 +52,14 @@ export struct LoginPage {
     }
     .title(this.isRegister ? '注册' : '登录')
     .backgroundColor($r('sys.color.ohos_id_color_sub_background'))
+    // 未登录点返回（系统返回键/手势）：切到「我的」页后放行默认出栈
+    // 首次开屏或任意未登录场景下，用户放弃登录返回时都不回首页，而是落到「我的」
+    .onBackPressed(() => {
+      if (!this.authViewModel.isLogin) {
+        this.onLoginCancel()
+      }
+      return false
+    })
   }
 
   @Builder
@@ -210,6 +220,7 @@ export struct LoginPage {
     p.then((ok: boolean) => {
       if (ok) {
         this.getUIContext().getPromptAction().showToast({ message: this.isRegister ? '注册成功' : '登录成功' })
+        this.onLoginSuccess() // 通知首页加载数据（开屏未登录时首页跳过了自动加载）
         this.navStack.pop()
       } else {
         this.getUIContext().getPromptAction().showToast({ message: this.authViewModel.errorMsg || '操作失败' })

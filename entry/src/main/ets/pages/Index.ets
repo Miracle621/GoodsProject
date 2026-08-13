@@ -15,6 +15,7 @@ import { DiscoverPage } from '../view/DiscoverPage';
 import { registerSessionExpiredHandler } from '../common/HttpClient';
 import { PublishPage } from '../view/PublishPage';
 import { PostDetailPage } from '../view/PostDetailPage';
+import { getAccessToken } from '../common/ApiConfig';
 
 interface TabItem {
   id: number
@@ -58,6 +59,14 @@ struct Index {
       this.getUIContext().getPromptAction().showToast({ message: '登录已过期，请重新登录' })
       this.navStack.pushPathByName('LoginPage', null)
     })
+    // 开屏登录态校验：无本地令牌时优先跳转登录页
+    // 首页接口需登录，未登录直接引导登录，避免进首页后因 401 再被弹回
+    // 延迟到 Navigation 挂载后再 push，避免路由栈尚未就绪导致跳转丢失
+    if (getAccessToken() === '') {
+      setTimeout(() => {
+        this.navStack.pushPathByName('LoginPage', null)
+      }, 0)
+    }
   }
 
   build() {
@@ -82,9 +91,9 @@ struct Index {
         })
       }
       .divider({ strokeWidth: 1 })
-      // 未登录点击「发现」Tab：回退到原 Tab 并直接跳转登录页（发现模块需登录）
+      // 未登录点击「首页」/「发现」Tab：回退到原 Tab 并直接跳转登录页（两模块均需登录）
       .onChange((index: number) => {
-        if (index === 2 && !this.MainAuthModel.isLogin) {
+        if ((index === 0 || index === 2) && !this.MainAuthModel.isLogin) {
           this.CurrentTabIndex = this.lastTabIndex
           this.navStack.pushPathByName('LoginPage', null)
           return
@@ -108,7 +117,16 @@ struct Index {
       AboutPage()
     } else if (name === 'LoginPage') {
       LoginPage({
-        authViewModel: this.MainAuthModel, navStack: this.navStack
+        authViewModel: this.MainAuthModel,
+        navStack: this.navStack,
+        // 登录成功回调：开屏未登录时首页跳过了自动加载，登录后在这里触发加载
+        onLoginSuccess: () => {
+          this.MainGoodsModel.loadFirstPage()
+        },
+        // 未登录点返回：跳转到「我的」Tab（首次开屏放弃登录，或任意未登录场景返回）
+        onLoginCancel: () => {
+          this.CurrentTabIndex = 4
+        }
       })
     } else if (name === 'GoodsDetailPage') {
       // 商品详情页：仅一个模板页面，数据由 HomeViewModel 中的 currentGoods 驱动；

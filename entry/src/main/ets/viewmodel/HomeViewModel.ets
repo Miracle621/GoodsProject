@@ -2,6 +2,7 @@ import { GoodsModel, GoodsPage } from '../model/GoodsModel'
 import { CategoryModel } from '../model/CategoryModel'
 import { SwiperModel } from '../model/SwiperModel'
 import { HomeRepository } from '../repository/HomeRepository'
+import { getAccessToken } from '../common/ApiConfig'
 
 /**
  * 首页视图模型
@@ -37,7 +38,12 @@ export class HomeViewModel {
   private seed: string = ''
 
   constructor() {
-    this.loadFirstPage()
+    // 开屏登录态校验：无本地令牌时不自动拉取首页数据
+    // （首页接口需登录，无 token 请求必然 401，由开屏校验直接引导去登录页，
+    //  避免未登录时发起网络请求触发会话过期处理器再跳一次登录页）
+    if (getAccessToken() !== '') {
+      this.loadFirstPage()
+    }
   }
 
   // 首屏 / 下拉刷新：重新生成 seed，并行拉取轮播图、分类、瀑布流第 1 页
