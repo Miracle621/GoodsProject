@@ -1,11 +1,12 @@
 export class SwiperModel {
-  id: string;
-  image: Resource;
-  alt: string
+  id: number = 0;
+  title: string = ''
+  imageUrl: string = ''
+  landingPageId: number = 0
+  landingPageTitle: string = ''
+  status: number = 1
+  createdAt: string = ''
 
-  constructor(id: string, image: Resource, alt: string) {
-    this.id = id
-    this.image = image
-    this.alt = alt
+  constructor() {
   }
 }

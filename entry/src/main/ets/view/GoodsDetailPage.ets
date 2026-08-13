@@ -1,7 +1,11 @@
 import { HomeViewModel } from '../viewmodel/HomeViewModel'
 import { CartViewModel } from '../viewmodel/CartViewModel'
+import { GoodsModel } from '../model/GoodsModel'
+import { GoodsTag } from '../model/GoodsModel'
+import { GoodsSpec } from '../model/GoodsModel'
 import { CartSheet } from './CartSheet'
 import { RefreshContainer } from '../components/RefreshContainer'
+import { resolveUrl } from '../common/ApiConfig'
 
 /**
  * 商品详情页（全局唯一模板页）
@@ -11,16 +15,12 @@ import { RefreshContainer } from '../components/RefreshContainer'
  * -> 本页读取 currentGoods 渲染。数据完全由 HomeViewModel 中的 Goods 驱动。
  *
  * 页面布局分上下两区：
- * - 上区：下拉刷新 + 商品内容（弹性占满剩余空间）
- * - 下区：底部固定操作栏（购物车图标 + 加入购物车 + 立即购买），
- *         位于 Scroll 之外，不随内容滚动、不受下拉刷新影响。
+ * - 上区：下拉刷新 + 商品内容（头图图集 / 标签 / 价格销量 / 规格选择 / 富文本详情）
+ * - 下区：底部固定操作栏（购物车图标 + 加入购物车 + 立即购买）
  *
  * 购物车半屏：点击底部购物车图标或「加入购物车」都会弹出 bindSheet 半模态，
  * 弹窗内容为独立视图模块 CartSheet，复用同一 CartViewModel 实例保证数据互通。
  */
-// 头图占位色块色板，与首页精选商品卡片风格保持统一
-const Bg_color: ResourceColor[] = ['#4A90D9', '#E84E4E', '#34B7A7']
-
 @ComponentV2
 export struct GoodsDetailPage {
   @Param navStack: NavPathStack = new NavPathStack()
@@ -29,24 +29,42 @@ export struct GoodsDetailPage {
   // 共享购物车数据源实例（与购物车半屏内容为同一实例）
   @Param cart: CartViewModel = new CartViewModel()
   // bindSheet 半模态开关
-  // 注意：使用普通单向绑定而非 !! 双向绑定。双向绑定在本版本下并非所有
-  // 关闭路径（拖拽/点X/点蒙层）都会复位状态，会导致关闭后二次点击打不开；
-  // 因此依赖 onWillDisappear 回调在任意关闭路径下显式复位。
   @Local showCartSheet: boolean = false
+  // 规格选择器状态：每个规格组当前选中的下标，-1 表示未选（下标对应 specs 顺序）
+  @Local specSelection: number[] = []
+
+  aboutToAppear(): void {
+    // 进入页面时按当前商品的规格组数量初始化选择状态
+    const count = this.goods.currentGoods ? this.goods.currentGoods.specs.length : 0
+    this.specSelection = new Array(count).fill(-1)
+  }
+
+  // 详情页图集：优先商品详情图 images，兜底封面 cover，都空则返回空数组
+  getDetailImages(): string[] {
+    const current = this.goods.currentGoods
+    if (!current) {
+      return []
+    }
+    if (current.images.length > 0) {
+      return current.images
+    }
+    if (current.cover !== '') {
+      return [current.cover]
+    }
+    return []
+  }
 
   build() {
     NavDestination() {
       Column() {
-        // 上区：下拉刷新 + 内容区，外层 Column 的 layoutWeight 占满底部栏之外的
-        // 剩余空间，下拉刷新仅作用于内容区，底部固定栏位置不受影响
         Column() {
           RefreshContainer({ toastText: '刷新完成' }) {
             Scroll() {
-              // currentGoods 为 null 时不渲染，避免未选中商品时出现空指针
               if (this.goods.currentGoods !== null) {
                 Column({ space: 10 }) {
-                  this.Header()
+                  this.Gallery()
                   this.InfoCard()
+                  this.SpecCard()
                   this.DescCard()
                 }
                 .width('95%')
@@ -71,24 +89,41 @@ export struct GoodsDetailPage {
     .title(this.goods.currentGoods?.name ?? '商品详情')
   }
 
-  // 头图占位块：彩色背景 + 商品名，颜色随商品 id 轮换
-  // 仅在上层 if (currentGoods !== null) 分支中调用，非空断言安全
+  // 头图图集：Swiper 轮播，无图时显示占位色块
   @Builder
-  Header() {
-    Column() {
-      Text(this.goods.currentGoods!.name)
-        .fontColor('#fff')
-        .fontWeight(600)
-        .fontSize(28)
+  Gallery() {
+    if (this.getDetailImages().length > 0) {
+      Swiper() {
+        ForEach(this.getDetailImages(), (url: string) => {
+          Image(resolveUrl(url))
+            .width('100%')
+            .height(200)
+            .objectFit(ImageFit.Cover)
+            .borderRadius(8)
+        })
+      }
+      .width('100%')
+      .height(200)
+      .autoPlay(true)
+      .interval(4000)
+      .indicator(true)
+      .borderRadius(8)
+    } else {
+      Column() {
+        Text(this.goods.currentGoods!.name)
+          .fontColor('#fff')
+          .fontWeight(600)
+          .fontSize(28)
+      }
+      .justifyContent(FlexAlign.Center)
+      .width('100%')
+      .height(200)
+      .backgroundColor('#4A90D9')
+      .borderRadius(8)
     }
-    .justifyContent(FlexAlign.Center)
-    .width('100%')
-    .height(200)
-    .backgroundColor(Bg_color[this.goods.currentGoods!.id % Bg_color.length])
-    .borderRadius(8)
   }
 
-  // 商品名称 + 价格卡片（购买入口已移入底部固定操作栏）
+  // 商品名称 + 标签 + 价格/销量/浏览量/库存卡片
   @Builder
   InfoCard() {
     Column() {
@@ -96,11 +131,45 @@ export struct GoodsDetailPage {
         .fontSize(18)
         .fontWeight(600)
         .fontColor($r('sys.color.ohos_id_color_text_primary'))
-      Text(`￥${this.goods.currentGoods!.price}`)
-        .fontSize(24)
-        .fontColor(Color.Blue)
-        .fontWeight(700)
+        .width('100%')
+
+      // 彩色标签行（tags：{name, color}）
+      if (this.goods.currentGoods!.tags.length > 0) {
+        Row({ space: 6 }) {
+          ForEach(this.goods.currentGoods!.tags, (tag: GoodsTag) => {
+            Text(tag.name)
+              .fontSize(11)
+              .fontColor(tag.color !== '' ? tag.color : '#409eff')
+              .borderRadius(4)
+              .border({ width: 1, color: tag.color !== '' ? tag.color : '#409eff' })
+              .padding({ left: 6, right: 6, top: 2, bottom: 2 })
+          })
+        }
+        .width('100%')
         .margin({ top: 8 })
+      }
+
+      Row() {
+        Text(`￥${this.goods.currentGoods!.price}`)
+          .fontSize(26)
+          .fontColor(Color.Blue)
+          .fontWeight(700)
+        Blank()
+        Column() {
+          Text(`已售 ${this.goods.currentGoods!.sales}`)
+            .fontSize(12)
+            .fontColor($r('sys.color.ohos_id_color_text_tertiary'))
+          Text(`浏览 ${this.goods.currentGoods!.viewCount}`)
+            .fontSize(12)
+            .fontColor($r('sys.color.ohos_id_color_text_tertiary'))
+          Text(`库存 ${this.goods.currentGoods!.stock}`)
+            .fontSize(12)
+            .fontColor($r('sys.color.ohos_id_color_text_tertiary'))
+        }
+        .alignItems(HorizontalAlign.End)
+      }
+      .width('100%')
+      .margin({ top: 10 })
     }
     .width('100%')
     .padding(15)
@@ -109,19 +178,78 @@ export struct GoodsDetailPage {
     .borderRadius(8)
   }
 
-  // 商品简介卡片
+  // 规格选择卡片：每个规格组一行，值可点选（选中高亮）
+  @Builder
+  SpecCard() {
+    if (this.goods.currentGoods!.specs.length > 0) {
+      Column() {
+        Text('选择规格')
+          .fontSize(16)
+          .fontWeight(600)
+          .fontColor($r('sys.color.ohos_id_color_text_primary'))
+
+        ForEach(this.goods.currentGoods!.specs, (spec: GoodsSpec, specIndex: number) => {
+          Column() {
+            Text(spec.name)
+              .fontSize(13)
+              .fontColor($r('sys.color.ohos_id_color_text_secondary'))
+
+            Flex({ wrap: FlexWrap.Wrap }) {
+              ForEach(spec.values, (value: string, valueIndex: number) => {
+                Text(value)
+                  .fontSize(13)
+                  .padding({ left: 14, right: 14, top: 6, bottom: 6 })
+                  .margin({ right: 8, top: 6 })
+                  .borderRadius(16)
+                  .backgroundColor(this.specSelection[specIndex] === valueIndex ? '#E8F3FF' : '#F2F3F5')
+                  .fontColor(this.specSelection[specIndex] === valueIndex ? '#4A90D9' : $r('sys.color.ohos_id_color_text_primary'))
+                  .border({
+                    width: 1,
+                    color: this.specSelection[specIndex] === valueIndex ? '#4A90D9' : 'transparent'
+                  })
+                  .onClick(() => {
+                    // 更新选中状态：先拷贝再整体赋值，触发 @Local 刷新
+                    const next = this.specSelection.slice()
+                    next[specIndex] = valueIndex
+                    this.specSelection = next
+                  })
+              })
+            }
+            .width('100%')
+            .margin({ top: 4 })
+          }
+          .width('100%')
+          .alignItems(HorizontalAlign.Start)
+          .margin({ top: 10 })
+        })
+      }
+      .width('100%')
+      .padding(15)
+      .alignItems(HorizontalAlign.Start)
+      .backgroundColor('#fff')
+      .borderRadius(8)
+    }
+  }
+
+  // 商品详情（富文本 HTML，由商家后台 wangEditor 编辑）
   @Builder
   DescCard() {
     Column() {
-      Text('商品简介')
+      Text('商品详情')
         .fontSize(16)
         .fontWeight(600)
         .fontColor($r('sys.color.ohos_id_color_text_primary'))
-      Text(this.goods.currentGoods!.desc)
-        .fontSize(14)
-        .fontColor($r('sys.color.ohos_id_color_text_secondary'))
-        .lineHeight(22)
-        .margin({ top: 8 })
+
+      if (this.goods.currentGoods!.description !== '') {
+        RichText(this.goods.currentGoods!.description)
+          .width('100%')
+          .margin({ top: 8 })
+      } else {
+        Text('暂无商品介绍')
+          .fontSize(14)
+          .fontColor($r('sys.color.ohos_id_color_text_secondary'))
+          .margin({ top: 8 })
+      }
     }
     .width('100%')
     .padding(15)
@@ -131,7 +259,6 @@ export struct GoodsDetailPage {
   }
 
   // 底部固定操作栏：购物车图标(带角标) + 加入购物车 + 立即购买
-  // bindSheet 挂在购物车图标节点上（具体内层节点，不能挂在 NavDestination 本身）
   @Builder
   BottomBar() {
     Row() {
@@ -141,7 +268,6 @@ export struct GoodsDetailPage {
           .fontSize(28)
           .fontColor(['#333'])
         if (this.cart.totalCount > 0) {
-          // 角标：实时显示购物车总件数（@Trace 驱动，加购/增减即时刷新）
           Text(`${this.cart.totalCount}`)
             .fontSize(10)
             .fontColor('#fff')
@@ -154,20 +280,17 @@ export struct GoodsDetailPage {
       .width(52)
       .height(52)
       .onClick(() => {
-        // 点击购物车图标：直接半屏展示购物车内容
         this.showCartSheet = true
       })
       .bindSheet(
-        // 普通单向绑定 + onWillDisappear 显式复位，
-        // 覆盖拖拽下滑/关闭按钮/点蒙层等全部关闭路径，保证二次点击可正常打开
         this.showCartSheet,
         this.CartSheetBuilder,
         {
-          height: SheetSize.MEDIUM,        // 半屏：约窗口高度的 60%
-          dragBar: true,                   // 顶部拖拽条
-          showClose: true,                 // 右上角关闭按钮
+          height: SheetSize.MEDIUM,
+          dragBar: true,
+          showClose: true,
           title: { title: '购物车' },
-          mode: SheetMode.EMBEDDED,        // 挂在当前 NavDestination 下，可被后续压入页面覆盖
+          mode: SheetMode.EMBEDDED,
           backgroundColor: Color.White,
           onWillDisappear: () => {
             this.showCartSheet = false
@@ -175,7 +298,6 @@ export struct GoodsDetailPage {
         }
       )
 
-      // 右：「加入购物车」——加购后自动半屏弹出购物车
       Button('加入购物车')
         .layoutWeight(1)
         .height(40)
@@ -184,13 +306,10 @@ export struct GoodsDetailPage {
         .fontWeight(500)
         .backgroundColor('#E84E4E')
         .onClick(() => {
-          // 1.将当前商品写入共享购物车（重复加购自动累加数量）
           this.cart.addGoods(this.goods.currentGoods!)
-          // 2.触发半模态，购物车以半屏形式展示
           this.showCartSheet = true
         })
 
-      // 右：「立即购买」——占位，后续开发
       Button('立即购买')
         .layoutWeight(1)
         .height(40)

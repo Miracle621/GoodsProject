@@ -3,17 +3,25 @@ import { CategoryModel } from '../model/CategoryModel'
 import { GoodsModel } from '../model/GoodsModel'
 import { SwiperModel } from '../model/SwiperModel'
 import { RefreshContainer } from '../components/RefreshContainer'
+import { resolveUrl } from '../common/ApiConfig'
 
 const Bg_color: ResourceColor[] = ['#4A90D9', '#E84E4E', '#34B7A7']
 
 @ComponentV2
 export struct HomePage {
   @Param viewmodel: HomeViewModel = new HomeViewModel()
-  @Param navStack:NavPathStack = new NavPathStack()
+  @Param navStack: NavPathStack = new NavPathStack()
 
   build() {
-    NavDestination(){
-      RefreshContainer({ toastText: '刷新完成', bgc: $r('sys.color.color_sidebarcontainer_sub_bg') }) {
+    NavDestination() {
+      RefreshContainer({
+        toastText: '刷新完成',
+        bgc: $r('sys.color.color_sidebarcontainer_sub_bg'),
+        onRefresh: () => {
+          // 下拉刷新：重新生成 seed，整体打乱推荐商品
+          this.viewmodel.loadFirstPage()
+        }
+      }) {
         Scroll() {
           Column({ space: 10 }) {
             //  轮播图区域
@@ -56,6 +64,10 @@ export struct HomePage {
         }
         .scrollBar(BarState.Off)
         .width('95%')
+        // 上滑加载更多：沿用同一 seed，page 递增
+        .onReachEnd(() => {
+          this.viewmodel.loadMore()
+        })
       }
     }
   }
@@ -81,29 +93,35 @@ export struct HomePage {
   goods(i: GoodsModel, index: number) {
     Column() {
       Column() {
-        Text(i.name)
-          .fontColor('#fff')
-          .fontWeight(600)
-          .fontSize(26)
+        // 封面图：服务端相对路径，统一拼接服务器地址
+        Image(i.cover !== '' ? resolveUrl(i.cover) : '')
+          .width('100%')
+          .height(150)
+          .borderRadius({ topLeft: 8, topRight: 8 })
+          .objectFit(ImageFit.Cover)
+          .backgroundColor('#F2F3F5')
       }
-      .justifyContent(FlexAlign.Center)
-      .width('90%')
-      .height(150)
-      .backgroundColor(Bg_color[(index ?? 0) % Bg_color.length])
-      .borderRadius(8)
+      .width('100%')
 
       Column() {
         Text(i.name).fontSize(14).fontColor($r('sys.color.ohos_id_color_text_primary'))
-        Text(`￥${i.price}`).fontSize(12).fontColor(Color.Blue).fontWeight(700)
+          .maxLines(1)
+          .textOverflow({ overflow: TextOverflow.Ellipsis })
+        Row() {
+          Text(`￥${i.price}`).fontSize(15).fontColor(Color.Blue).fontWeight(700)
+          Blank()
+          Text(`已售${i.sales}`).fontSize(11).fontColor($r('sys.color.ohos_id_color_text_tertiary'))
+        }
+        .width('100%')
+        .margin({ top: 4 })
       }
-      .width('90%')
+      .width('100%')
       .padding({ top: 5 })
       .alignItems(HorizontalAlign.Start)
     }
-    .width('95%')
+    .width('100%')
     .borderRadius(8)
-    .height(200)
-    .padding({ top: 10, bottom: 10 })
+    .padding(5)
     .backgroundColor('#fff')
     .margin({ bottom: 5, top: 5 })
     .onClick(() => {
@@ -117,11 +135,13 @@ export struct HomePage {
   @Builder
   banner(i: SwiperModel) {
     Stack() {
-      Image(i.image)
+      Image(i.imageUrl !== '' ? resolveUrl(i.imageUrl) : '')
         .borderRadius(8)
-      Text(i.alt)
-        .fontColor(Color.Blue)
+        .objectFit(ImageFit.Cover)
+      Text(i.title)
+        .fontColor(Color.White)
         .fontSize(24)
+        .fontWeight(600)
         .align(Alignment.BottomStart)
         .padding(10)
         .width('100%')

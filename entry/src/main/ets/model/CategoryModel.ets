@@ -1,9 +1,11 @@
 export class CategoryModel {
-  name: string;
-  symbol: Resource;
+  id: number = 0
+  name: string = ''
+  symbol: Resource
 
-  constructor(name: string, symbol: Resource) {
-    this.name = name;
-    this.symbol = symbol;
+  constructor(id: number, name: string, symbol: Resource) {
+    this.id = id
+    this.name = name
+    this.symbol = symbol
   }
 }
