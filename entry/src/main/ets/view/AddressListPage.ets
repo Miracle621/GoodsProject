@@ -42,45 +42,50 @@ export struct AddressListPage {
 
   build() {
     NavDestination() {
-      RefreshContainer({
-        toastText: '刷新完成',
-        onRefresh: () => {
-          this.address.loadAddresses()
-        }
-      }) {
+      Column() {
+        // 上区：下拉刷新 + 地址列表
         Column() {
-          if (this.address.items.length === 0) {
-            this.EmptyView()
-          } else {
-            // 地址列表
-            List({ space: 10 }) {
-              ForEach(this.address.items, (item: AddressModel) => {
-                ListItem() {
-                  this.AddressCard(item)
-                }
-              }, (item: AddressModel) => item.id.toString())
+          RefreshContainer({
+            toastText: '刷新完成',
+            onRefresh: () => {
+              this.address.loadAddresses()
             }
-            .layoutWeight(1)
-            .width('100%')
-            .scrollBar(BarState.Off)
-            .padding({ left: 12, right: 12, top: 8, bottom: 8 })
+          }) {
+            if (this.address.items.length === 0) {
+              this.EmptyView()
+            } else {
+              // 地址列表
+              List({ space: 10 }) {
+                ForEach(this.address.items, (item: AddressModel) => {
+                  ListItem() {
+                    this.AddressCard(item)
+                  }
+                }, (item: AddressModel) => item.id.toString())
+              }
+              .layoutWeight(1)
+              .width('100%')
+              .scrollBar(BarState.Off)
+              .padding({ left: 12, right: 12, top: 8, bottom: 8 })
+            }
           }
-
-          // 底部固定新增按钮
-          Button('新增地址')
-            .width('90%')
-            .height(44)
-            .fontSize(16)
-            .fontColor('#fff')
-            .backgroundColor('#E84E4E')
-            .margin({ bottom: 20, top: 4 })
-            .onClick(() => {
-              this.goCreate()
-            })
         }
+        .layoutWeight(1)
         .width('100%')
-        .height('100%')
+
+        // 下区：固定底部新增按钮（位于刷新区外，下拉刷新不随之移动）
+        Button('新增地址')
+          .width('90%')
+          .height(44)
+          .fontSize(16)
+          .fontColor('#fff')
+          .backgroundColor('#E84E4E')
+          .margin({ bottom: 20, top: 4 })
+          .onClick(() => {
+            this.goCreate()
+          })
       }
+      .width('100%')
+      .height('100%')
     }
     .title('收货地址')
     .backgroundColor($r('sys.color.ohos_id_color_sub_background'))

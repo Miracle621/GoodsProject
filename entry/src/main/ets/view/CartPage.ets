@@ -44,39 +44,46 @@ export struct CartPage {
   }
 
   build() {
-    RefreshContainer({
-      toastText: '刷新完成',
-      bgc: $r('sys.color.color_sidebarcontainer_sub_bg'),
-      onRefresh: () => {
-        // 下拉刷新：重新拉取服务端购物车
-        this.cart.loadCart()
-      }
-    }) {
-      if (this.cart.items.length === 0) {
-        // 空购物车占位
-        this.EmptyView()
-      } else {
-        Column() {
-          // 商品列表
-          List({ space: 10 }) {
-            ForEach(this.cart.items, (item: CartItemModel) => {
-              ListItem() {
-                this.CartItemRow(item)
-              }
-            }, (item: CartItemModel) => item.id.toString())
+    Column() {
+      // 上区：下拉刷新 + 购物车列表
+      Column() {
+        RefreshContainer({
+          toastText: '刷新完成',
+          bgc: $r('sys.color.color_sidebarcontainer_sub_bg'),
+          onRefresh: () => {
+            // 下拉刷新：重新拉取服务端购物车
+            this.cart.loadCart()
           }
-          .layoutWeight(1)
-          .width('100%')
-          .scrollBar(BarState.Off)
-
-          // 底部结算栏
-          this.Footer()
+        }) {
+          if (this.cart.items.length === 0) {
+            // 空购物车占位
+            this.EmptyView()
+          } else {
+            // 商品列表
+            List({ space: 10 }) {
+              ForEach(this.cart.items, (item: CartItemModel) => {
+                ListItem() {
+                  this.CartItemRow(item)
+                }
+              }, (item: CartItemModel) => item.id.toString())
+            }
+            .layoutWeight(1)
+            .width('100%')
+            .scrollBar(BarState.Off)
+            .padding({ left: 12, right: 12, top: 8, bottom: 8 })
+          }
         }
-        .width('100%')
-        .height('100%')
-        .padding({ left: 12, right: 12, top: 8, bottom: 8 })
+      }
+      .layoutWeight(1)
+      .width('100%')
+
+      // 下区：固定底部结算栏（位于刷新区外，下拉刷新不随之移动）
+      if (this.cart.items.length > 0) {
+        this.Footer()
       }
     }
+    .width('100%')
+    .height('100%')
   }
 
   // 空购物车占位：图标 + 文案 + 去逛逛

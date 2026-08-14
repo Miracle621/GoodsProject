@@ -11,12 +11,9 @@ import { resolveUrl } from '../common/ApiConfig'
  * 再 pushPathByName('OrderDetailPage')。本页直接读取 currentOrder 渲染。
  *
  * 布局：
- * - 状态区：状态文案 + 下单时间
- * - 收货信息：收货人 + 电话 + 完整地址
- * - 商品清单：订单明细（快照，不受商品后续修改影响）
- * - 金额区：商品总额（合计）
- * - 快递信息：商家发货后显示快递公司 + 单号（tracking_no/tracking_company）
- * - 底部操作：待付款「立即支付」/ 待发货·待收货「确认收货」
+ * - 上区：下拉刷新 + 内容（状态 / 收货信息 / 商品清单 / 金额 / 快递信息）
+ * - 下区：底部固定操作栏（待付款「立即支付」/ 待发货·待收货「确认收货」）
+ *   操作栏位于刷新区之外，下拉刷新时保持固定不随内容移动。
  */
 @ComponentV2
 export struct OrderDetailPage {
@@ -79,46 +76,52 @@ export struct OrderDetailPage {
 
   build() {
     NavDestination() {
-      RefreshContainer({ toastText: '刷新完成' }) {
+      Column() {
+        // 上区：下拉刷新 + 内容（占满操作栏以上空间）
         Column() {
-          if (this.current) {
-            Scroll() {
-              Column({ space: 10 }) {
-                // 状态区
-                this.StatusCard()
-                // 收货信息
-                this.ReceiverCard()
-                // 快递信息（商家发货后可见）
-                if (this.current!.trackingNo !== '') {
-                  this.TrackingCard()
+          RefreshContainer({ toastText: '刷新完成' }) {
+            if (this.current) {
+              Scroll() {
+                Column({ space: 10 }) {
+                  // 状态区
+                  this.StatusCard()
+                  // 收货信息
+                  this.ReceiverCard()
+                  // 快递信息（商家发货后可见）
+                  if (this.current!.trackingNo !== '') {
+                    this.TrackingCard()
+                  }
+                  // 商品清单
+                  this.GoodsCard()
+                  // 金额信息
+                  this.AmountCard()
                 }
-                // 商品清单
-                this.GoodsCard()
-                // 金额信息
-                this.AmountCard()
+                .width('100%')
+                .padding({ left: 12, right: 12, top: 8, bottom: 8 })
               }
+              .scrollBar(BarState.Off)
+            } else {
+              Column() {
+                Text('订单数据加载失败')
+                  .fontSize(14)
+                  .fontColor($r('sys.color.ohos_id_color_text_tertiary'))
+              }
+              .justifyContent(FlexAlign.Center)
               .width('100%')
-              .padding({ left: 12, right: 12, top: 8, bottom: 8 })
+              .height('100%')
             }
-            .scrollBar(BarState.Off)
-            .layoutWeight(1)
-
-            // 底部操作栏
-            this.Footer()
-          } else {
-            Column() {
-              Text('订单数据加载失败')
-                .fontSize(14)
-                .fontColor($r('sys.color.ohos_id_color_text_tertiary'))
-            }
-            .justifyContent(FlexAlign.Center)
-            .width('100%')
-            .height('100%')
           }
         }
+        .layoutWeight(1)
         .width('100%')
-        .height('100%')
+
+        // 下区：固定底部操作栏（位于刷新区外，下拉刷新不随之移动）
+        if (this.current) {
+          this.Footer()
+        }
       }
+      .width('100%')
+      .height('100%')
     }
     .title('订单详情')
     .backgroundColor($r('sys.color.ohos_id_color_sub_background'))

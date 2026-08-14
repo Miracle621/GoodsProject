@@ -79,27 +79,31 @@ export struct CheckoutPage {
 
   build() {
     NavDestination() {
-      RefreshContainer({ toastText: '刷新完成' }) {
+      Column() {
+        // 上区：下拉刷新 + 内容（地址 / 商品清单）
         Column() {
-          Scroll() {
-            Column({ space: 10 }) {
-              // 地址卡片
-              this.AddressCard()
-              // 商品清单
-              this.GoodsCard()
+          RefreshContainer({ toastText: '刷新完成' }) {
+            Scroll() {
+              Column({ space: 10 }) {
+                // 地址卡片
+                this.AddressCard()
+                // 商品清单
+                this.GoodsCard()
+              }
+              .width('100%')
+              .padding({ left: 12, right: 12, top: 8, bottom: 8 })
             }
-            .width('100%')
-            .padding({ left: 12, right: 12, top: 8, bottom: 8 })
+            .scrollBar(BarState.Off)
           }
-          .scrollBar(BarState.Off)
-          .layoutWeight(1)
-
-          // 底部合计 + 提交订单
-          this.Footer()
         }
+        .layoutWeight(1)
         .width('100%')
-        .height('100%')
+
+        // 下区：固定底部合计 + 提交订单（位于刷新区外，下拉刷新不随之移动）
+        this.Footer()
       }
+      .width('100%')
+      .height('100%')
     }
     .title('确认订单')
     .backgroundColor($r('sys.color.ohos_id_color_sub_background'))

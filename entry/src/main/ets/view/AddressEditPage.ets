@@ -165,50 +165,53 @@ export struct AddressEditPage {
 
   build() {
     NavDestination() {
-      RefreshContainer({ toastText: '刷新完成' }) {
+      Column() {
+        // 上区：下拉刷新 + 表单内容
         Column() {
-          // 表单区
-          Scroll() {
-            Column({ space: 10 }) {
-              // 收货人
-              this.InputCard('收货人', '请输入姓名', this.name, (v: string) => {
-                this.name = v
-              })
-              // 手机号
-              this.InputCard('手机号', '请输入手机号', this.phone, (v: string) => {
-                this.phone = v
-              })
-              // 省市区：点击弹三级联动选择器
-              this.RegionCard()
-              // 详细地址
-              this.InputCard('详细地址', '街道、楼牌号等', this.detail, (v: string) => {
-                this.detail = v
-              })
-              // 设为默认开关
-              this.DefaultSwitch()
+          RefreshContainer({ toastText: '刷新完成' }) {
+            Scroll() {
+              Column({ space: 10 }) {
+                // 收货人
+                this.InputCard('收货人', '请输入姓名', this.name, (v: string) => {
+                  this.name = v
+                })
+                // 手机号
+                this.InputCard('手机号', '请输入手机号', this.phone, (v: string) => {
+                  this.phone = v
+                })
+                // 省市区：点击弹三级联动选择器
+                this.RegionCard()
+                // 详细地址
+                this.InputCard('详细地址', '街道、楼牌号等', this.detail, (v: string) => {
+                  this.detail = v
+                })
+                // 设为默认开关
+                this.DefaultSwitch()
+              }
+              .width('100%')
+              .padding({ left: 12, right: 12, top: 8, bottom: 8 })
             }
-            .width('100%')
-            .padding({ left: 12, right: 12, top: 8, bottom: 8 })
+            .scrollBar(BarState.Off)
           }
-          .scrollBar(BarState.Off)
-          .layoutWeight(1)
-
-          // 底部保存按钮
-          Button(this.isCreate ? '保存' : '保存修改')
-            .width('90%')
-            .height(44)
-            .fontSize(16)
-            .fontColor('#fff')
-            .backgroundColor('#E84E4E')
-            .margin({ bottom: 20, top: 4 })
-            .enabled(!this.saving)
-            .onClick(() => {
-              this.save()
-            })
         }
+        .layoutWeight(1)
         .width('100%')
-        .height('100%')
+
+        // 下区：固定底部保存按钮（位于刷新区外，下拉刷新不随之移动）
+        Button(this.isCreate ? '保存' : '保存修改')
+          .width('90%')
+          .height(44)
+          .fontSize(16)
+          .fontColor('#fff')
+          .backgroundColor('#E84E4E')
+          .margin({ bottom: 20, top: 4 })
+          .enabled(!this.saving)
+          .onClick(() => {
+            this.save()
+          })
       }
+      .width('100%')
+      .height('100%')
     }
     .title(this.isCreate ? '新增地址' : '编辑地址')
     .backgroundColor($r('sys.color.ohos_id_color_sub_background'))
