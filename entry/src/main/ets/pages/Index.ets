@@ -17,6 +17,13 @@ import { registerSessionExpiredHandler } from '../common/HttpClient';
 import { PublishPage } from '../view/PublishPage';
 import { PostDetailPage } from '../view/PostDetailPage';
 import { getAccessToken } from '../common/ApiConfig';
+import { AddressViewModel } from '../viewmodel/AddressViewModel';
+import { OrderViewModel } from '../viewmodel/OrderViewModel';
+import { AddressListPage } from '../view/AddressListPage';
+import { AddressEditPage } from '../view/AddressEditPage';
+import { CheckoutPage } from '../view/CheckoutPage';
+import { OrderListPage } from '../view/OrderListPage';
+import { OrderDetailPage } from '../view/OrderDetailPage';
 
 interface TabItem {
   id: number
@@ -48,6 +55,10 @@ struct Index {
   @Local MainGoodsModel: HomeViewModel = new HomeViewModel()
   // 全局唯一持有的购物车数据源，详情页半屏购物车与后续购物车 Tab 共享同一实例
   @Local MainCartModel: CartViewModel = new CartViewModel()
+  // 全局唯一持有的收货地址数据源，地址列表/编辑页与结算页共享同一实例
+  @Local MainAddressModel: AddressViewModel = new AddressViewModel()
+  // 全局唯一持有的订单数据源，订单列表/详情页与结算页共享同一实例
+  @Local MainOrderModel: OrderViewModel = new OrderViewModel()
   @Local MainAuthModel: AuthViewModel = new AuthViewModel()
   @Local MainMineModel: MineViewModel = new MineViewModel()
   @Local MainFeedModel: FeedViewModel = new FeedViewModel()
@@ -59,6 +70,9 @@ struct Index {
       this.MainAuthModel.currentUser = undefined
       // 会话过期：清空购物车内存列表（服务端购物车数据不动，重新登录后拉取）
       this.MainCartModel.clear()
+      // 会话过期：同步清空地址与订单内存数据（服务端不动，重新登录后拉取）
+      this.MainAddressModel.clear()
+      this.MainOrderModel.clear()
       this.getUIContext().getPromptAction().showToast({ message: '登录已过期，请重新登录' })
       this.pushLoginPage()
     })
@@ -144,6 +158,8 @@ struct Index {
         onLoginSuccess: () => {
           this.MainGoodsModel.loadFirstPage()
           this.MainCartModel.loadCart()
+          this.MainAddressModel.loadAddresses()
+          this.MainOrderModel.loadFirstPage()
         },
         // 未登录点返回：跳转到「我的」Tab（首次开屏放弃登录，或任意未登录场景返回）
         onLoginCancel: () => {
@@ -160,6 +176,21 @@ struct Index {
       PublishPage({ navStack: this.navStack, feed: this.MainFeedModel })
     } else if (name === 'PostDetailPage') {
       PostDetailPage({ feed: this.MainFeedModel, auth: this.MainAuthModel, navStack: this.navStack })
+    } else if (name === 'AddressListPage') {
+      AddressListPage({ address: this.MainAddressModel, navStack: this.navStack })
+    } else if (name === 'AddressEditPage') {
+      AddressEditPage({ address: this.MainAddressModel, navStack: this.navStack })
+    } else if (name === 'CheckoutPage') {
+      CheckoutPage({
+        cart: this.MainCartModel,
+        address: this.MainAddressModel,
+        order: this.MainOrderModel,
+        navStack: this.navStack
+      })
+    } else if (name === 'OrderListPage') {
+      OrderListPage({ order: this.MainOrderModel, navStack: this.navStack })
+    } else if (name === 'OrderDetailPage') {
+      OrderDetailPage({ order: this.MainOrderModel, navStack: this.navStack })
     }
   }
 

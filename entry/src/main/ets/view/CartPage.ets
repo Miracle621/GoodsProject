@@ -12,7 +12,7 @@ import { resolveUrl } from '../common/ApiConfig'
  * - 商品列表：勾选 + 封面 + 名称 + 规格文案 + 单价 + 数量加减器 + 删除；
  *   失效商品（available=false）置灰展示并提示「移除」
  * - 点击条目：跳转商品详情页（数据不在首页列表时从服务端拉取）
- * - 底部结算栏：全选 + 合计金额/件数 + 「去结算」（订单模块开发中，先 toast 占位）
+ * - 底部结算栏：全选 + 合计金额/件数 + 「去结算」（跳转订单确认页 CheckoutPage）
  *
  * 所有增删改直接调用 CartViewModel 的业务方法，@Trace 驱动界面实时刷新。
  */
@@ -324,7 +324,7 @@ export struct CartPage {
       }
       .alignItems(HorizontalAlign.End)
 
-      // 去结算：无勾选时禁用；订单模块开发中，点击先 toast 占位
+      // 去结算：无勾选时禁用；跳转订单确认页（勾选条目从 cart.selectedItems 读取）
       Button('去结算')
         .height(38)
         .fontSize(15)
@@ -332,7 +332,7 @@ export struct CartPage {
         .backgroundColor(this.cart.selectedCount > 0 ? '#E84E4E' : '#F0A0A0')
         .enabled(this.cart.selectedCount > 0)
         .onClick(() => {
-          this.getUIContext().getPromptAction().showToast({ message: '结算功能开发中' })
+          this.navStack.pushPathByName('CheckoutPage', null)
         })
     }
     .width('100%')

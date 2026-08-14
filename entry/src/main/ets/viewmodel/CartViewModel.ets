@@ -153,6 +153,50 @@ export class CartViewModel {
   }
 
   /**
+   * 立即购买（详情页「立即购买」入口）
+   *
+   * API 7.11 下单只支持 cart_item_ids，因此「立即购买」复用购物车通道：
+   * 1. 调服务端加购（同商品同规格自动合并）
+   * 2. 重拉列表后取消其他条目勾选、仅勾选刚加购的条目（selected 是 @Trace，重拉后需重设）
+   * 3. 结算页（CheckoutPage）从 selectedItems 读取，即仅结算本次购买的商品
+   *
+   * @param productId 商品 ID
+   * @param specText  规格选择文本
+   * @param quantity  购买数量
+   * @returns 加购后的条目（供调用方定位并勾选）
+   */
+  buyNow(productId: number, specText: string, quantity: number): Promise<CartItemModel> {
+    return CartRepository.addToCart(productId, specText, quantity).then((item: CartItemModel) => {
+      // 重拉列表拿到最新条目（合并/上限后的真实状态），再单独勾选本次购买项
+      return this.loadCartAndSelect(item.id)
+    }).catch((err: Error) => {
+      this.errorMsg = err.message
+      throw err
+    })
+  }
+
+  // 立即购买内部：重拉列表后取消其他勾选、仅勾选目标条目（返回目标条目）
+  private loadCartAndSelect(targetId: number): Promise<CartItemModel> {
+    return new Promise<CartItemModel>((res, rej) => {
+      CartRepository.getCartList().then((list: CartItemModel[]) => {
+        this.items = list
+        // 取消全部勾选，仅勾选目标条目（重拉后 selected 均为 false）
+        this.items.forEach((i: CartItemModel) => {
+          i.selected = i.id === targetId
+        })
+        const target = this.items.find((i: CartItemModel) => i.id === targetId)
+        if (target) {
+          res(target)
+        } else {
+          rej(new Error('商品已失效，请重新选择'))
+        }
+      }).catch((err: Error) => {
+        rej(err)
+      })
+    })
+  }
+
+  /**
    * 切换单个条目的勾选状态（不勾选失效商品）
    *
    * @param id 购物车条目 ID
@@ -176,6 +220,13 @@ export class CartViewModel {
         i.selected = all
       }
     })
+  }
+
+  /**
+   * 已勾选的有效条目（结算页「商品清单」与下单参数 cart_item_ids 的数据源）
+   */
+  get selectedItems(): CartItemModel[] {
+    return this.items.filter((i: CartItemModel) => i.selected && i.available)
   }
 
   /**

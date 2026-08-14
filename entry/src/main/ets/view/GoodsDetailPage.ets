@@ -342,7 +342,13 @@ export struct GoodsDetailPage {
         .fontWeight(500)
         .backgroundColor('#4A90D9')
         .onClick(() => {
-          this.getUIContext().getPromptAction().showToast({ message: '立即购买功能开发中' })
+          // 立即购买：复用购物车通道（API 7.11 下单只支持 cart_item_ids）——
+          // 加购当前商品并仅勾选该条目，再跳结算页确认下单
+          this.cart.buyNow(this.goods.currentGoods!.id, this.buildSpecText(), 1).then(() => {
+            this.navStack.pushPathByName('CheckoutPage', null)
+          }).catch((err: Error) => {
+            this.getUIContext().getPromptAction().showToast({ message: err.message })
+          })
         })
     }
     .width('100%')
