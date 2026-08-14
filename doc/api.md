@@ -42,6 +42,17 @@
 | 4202 | 无权操作该资源（只能操作自己上传的） | 200 |
 | 4301 | 跳转页不存在或已删除 | 200 |
 | 4302 | 无权操作该跳转页（只能操作自己创建的） | 200 |
+| 4401 | 购物车项不存在 | 200 |
+| 4402 | 订单不存在或已删除 | 200 |
+| 4403 | 无权操作该订单（只能操作自己的） | 200 |
+| 4404 | 订单状态不允许该操作 | 200 |
+| 4405 | 库存不足 | 200 |
+| 4501 | 收货地址不存在 | 200 |
+| 4502 | 无权操作该收货地址 | 200 |
+| 4601 | 会话不存在 | 200 |
+| 4602 | 无权访问该会话（不是会话成员） | 200 |
+| 4603 | 会话对象用户不存在 | 200 |
+| 4604 | 群聊成员不能为空 | 200 |
 
 > 纯业务错误（200x）返回 HTTP 200、以 `code` 区分；参数/鉴权类错误（100x）同时携带对应的 HTTP 状态码。
 
@@ -632,7 +643,332 @@ curl -X POST http://<host>:8080/api/v1/upload/image \
 
 > 轮播图（6.1）的 `landing_page_id` 即跳转页 ID，点击轮播图的跳转地址为 `/p/{landing_page_id}`。
 
-## 7. 参数校验
+## 7. 购物车、收货地址与订单
+
+> 本组接口均需登录。下单流程：收货地址簿（7.2-7.6）→ 加购（7.7）→ 从购物车下单（7.11）→ 支付（7.12）。
+> 订单状态机：**下单默认「待付款」→ 调 7.12 支付后「待发货」→ 商家后台发货后「待收货」→ 客户端确认收货后「已完成」**（演示环境支付为模拟接口，见 7.12）。
+
+### 7.1 行政区划查询（只读）
+
+> 数据来源：[modood/Administrative-divisions-of-China](https://github.com/modood/Administrative-divisions-of-China)（2023 年统计用区划代码），已 embed 进服务端二进制，**只读不可修改**（无写入接口）。用于收货地址表单的省市区级联选择：选省 → 按 `province_code` 取市 → 按 `city_code` 取区县，将 `name` 填入地址的 `province/city/district` 字段。
+
+`GET /shop/regions/provinces`
+
+省级列表（31 个）：
+
+```json
+{
+  "code": 0,
+  "message": "success",
+  "data": [
+    { "code": "11", "name": "北京市" },
+    { "code": "44", "name": "广东省" }
+  ]
+}
+```
+
+`GET /shop/regions/cities?province_code=44`
+
+指定省份的市级列表（广东 21 市，如 `4401 广州市`）。
+
+`GET /shop/regions/areas?city_code=4403`
+
+指定城市的区县级列表（深圳 9 区，如 `440303 罗湖区`）。
+
+| 参数 | 说明 |
+|---|---|
+| province_code / city_code | 上一级行政区划代码；缺失或非法返回空列表 |
+
+### 7.2 收货地址列表
+
+`GET /shop/addresses`
+
+返回当前用户全部收货地址（默认地址在前）。
+
+```json
+{
+  "code": 0,
+  "message": "success",
+  "data": [
+    {
+      "id": 1,
+      "name": "张三",
+      "phone": "13800138000",
+      "province": "广东省",
+      "city": "深圳市",
+      "district": "南山区",
+      "detail": "科技园路1号",
+      "is_default": 1,
+      "created_at": "2026-08-07T01:30:00+08:00"
+    }
+  ]
+}
+```
+
+### 7.3 新增收货地址
+
+`POST /shop/addresses`
+
+| 字段 | 必填 | 规则 |
+|---|---|---|
+| name | 是 | 收货人，1-64 字符 |
+| phone | 是 | 手机号，5-32 字符 |
+| province / city | 是 | 省 / 市，1-32 字符（可由 7.1 行政区划接口级联选择） |
+| district | 否 | 区县，≤32 字符 |
+| detail | 是 | 详细地址，1-255 字符 |
+| is_default | 否 | 传 `1` 设为默认（同时取消其他默认） |
+
+首个地址自动设为默认。
+
+### 7.4 修改收货地址
+
+`PUT /shop/addresses/:id`
+
+请求体同 7.3（全量更新）。他人地址返回 `4502`，不存在返回 `4501`。
+
+### 7.5 删除收货地址
+
+`DELETE /shop/addresses/:id`
+
+物理删除；删除默认地址后暂无默认地址。
+
+### 7.6 设为默认地址
+
+`POST /shop/addresses/:id/default`
+
+将该地址设为默认，其他地址取消默认。
+
+### 7.7 加入购物车
+
+`POST /shop/cart`
+
+```json
+{ "product_id": 12, "spec_text": "颜色:黑色;容量:256G", "quantity": 2 }
+```
+
+| 字段 | 必填 | 规则 |
+|---|---|---|
+| product_id | 是 | 商品 ID（必须存在且上架，否则 `4001`） |
+| spec_text | 否 | 规格选择文本，≤255 字符 |
+| quantity | 否 | 数量 1-99，默认 1 |
+
+同商品同规格自动合并数量（上限 99）。响应为新条目对象（含商品快照信息）。
+
+### 7.8 购物车列表
+
+`GET /shop/cart`
+
+返回当前用户购物车全部条目（含商品名称/封面/单价/库存快照）。商品已下架或删除时 `available=false`（前端应提示移除）。
+
+```json
+{
+  "code": 0,
+  "message": "success",
+  "data": [
+    {
+      "id": 1,
+      "product_id": 12,
+      "name": "智能手机 X1",
+      "cover": "/static/images/x.png",
+      "price": 2999,
+      "stock": 100,
+      "spec_text": "颜色:黑色;容量:256G",
+      "quantity": 2,
+      "available": true,
+      "created_at": "2026-08-07T01:30:00+08:00"
+    }
+  ]
+}
+```
+
+### 7.9 修改购物车数量
+
+`PUT /shop/cart/:id`
+
+```json
+{ "quantity": 3 }
+```
+
+`quantity` 1-99。
+
+### 7.10 删除购物车条目
+
+`DELETE /shop/cart/:id`
+
+物理删除。条目不存在返回 `4401`。
+
+### 7.11 下单（默认待付款）
+
+`POST /shop/orders`
+
+```json
+{
+  "cart_item_ids": [3, 4],
+  "address_id": 2
+}
+```
+
+| 字段 | 必填 | 规则 |
+|---|---|---|
+| cart_item_ids | 是 | 勾选的购物车条目 ID，1-50 个（必须全部属于当前用户，否则 `4401`） |
+| address_id | 是 | 收货地址 ID（不存在返回 `4501`） |
+
+事务流程：校验商品上架与库存（不足返回 `4405`）→ 扣减库存、累加销量 → 快照商品名称/封面/单价写入订单明细（商品后续修改或删除不影响历史订单）→ 地址快照写入订单 → 删除已下单的购物车项。
+
+**支付说明**：下单成功订单为「待付款」（`status=1`），需调 7.12 支付接口后进入「待发货」。响应订单对象：
+
+```json
+{
+  "code": 0,
+  "message": "success",
+  "data": {
+    "id": 1,
+    "order_no": "202608070134418610232c",
+    "total_amount": 600,
+    "status": 1,
+    "status_text": "待付款",
+    "receiver_name": "张三",
+    "receiver_phone": "13800138000",
+    "receiver_addr": "广东省深圳市南山区科技园路1号",
+    "tracking_company": "顺丰速运",
+    "tracking_no": "SF1234567890",
+    "items": [
+      { "product_id": 12, "user_id": 1, "name": "智能手机 X1", "cover": "/static/images/x.png", "spec_text": "颜色:黑色", "price": 2999, "quantity": 1 }
+    ],
+    "created_at": "2026-08-07T01:34:41+08:00"
+  }
+}
+```
+
+### 7.12 支付（模拟）
+
+`POST /shop/orders/:id/pay`
+
+无请求体。仅「待付款」订单可支付，成功后进入「待发货」（`status=2`）；其他状态返回 `4404`。演示环境为模拟支付，不接真实支付网关。
+
+响应：支付后的订单对象。
+
+### 7.13 我的订单列表
+
+`GET /shop/orders?status=2&page=1&size=10`
+
+| 参数 | 说明 |
+|---|---|
+| status | 可选：`1` 待付款 / `2` 待发货 / `3` 待收货 / `4` 已完成，不传或非法值查全部 |
+
+统一分页结构，每项为订单对象（含 `items` 明细）。
+
+### 7.14 订单详情
+
+`GET /shop/orders/:id`
+
+返回单个订单对象（含明细）。他人订单返回 `4403`，不存在返回 `4402`。
+
+### 7.15 确认收货
+
+`POST /shop/orders/:id/receipt`
+
+待发货/待收货 → 已完成（商家在后台发货后订单进入「待收货」并写入快递单号，见 `docs/api-mgmt.md` 9.3；买家在订单详情可见 `tracking_no`/`tracking_company`）。状态不允许时返回 `4404`。
+
+## 8. 在线聊天（WebSocket）
+
+> 基于 WebSocket 的实时聊天：单聊（输入对方用户名创建，**同一对用户会话唯一**，重复创建返回同一会话）与群聊（群名 + 成员用户名）。文字与图片消息（图片 Content 为上传接口返回的 URL）。
+
+### 8.1 创建会话
+
+`POST /chat/sessions`
+
+单聊：
+
+```json
+{ "type": 1, "username": "buyer" }
+```
+
+群聊：
+
+```json
+{ "type": 2, "name": "课程讨论组", "member_usernames": ["buyer", "seller"] }
+```
+
+| 字段 | 必填 | 规则 |
+|---|---|---|
+| type | 是 | `1` 单聊 / `2` 群聊 |
+| user_id / username | 单聊（二选一） | 对方用户 ID（商品/订单返回的商家 ID）或用户名；用户不存在 `4603`，不能和自己聊天 `1001` |
+| name | 群聊 | 群名，≤64 字符 |
+| member_usernames | 群聊 | 成员用户名列表（不含创建者本人），至少 1 个，空返回 `4604` |
+
+响应：会话对象（含成员信息）。单聊重复创建（含对方反向创建）均返回**同一会话**。
+
+### 8.2 我的会话列表
+
+`GET /chat/sessions`
+
+返回我的全部会话（单聊/群聊，含成员信息），按最后一条消息时间倒序。
+
+### 8.3 会话详情
+
+`GET /chat/sessions/:id`
+
+返回单个会话对象；非会话成员返回 `4602`，不存在返回 `4601`。
+
+### 8.4 消息历史
+
+`GET /chat/sessions/:id/messages?page=1&size=20`
+
+统一分页结构（消息按 id **倒序**返回，前端需反转展示）。每项：`id`/`session_id`/`sender`（发送者信息）/`type`（1 文字 / 2 图片）/`content`/`created_at`。
+
+### 8.5 用户搜索
+
+`GET /chat/users?keyword=buy`
+
+| 参数 | 说明 |
+|---|---|
+| keyword | 按用户名/昵称模糊搜索，排除自己，最多返回 20 条 |
+
+用于创建群聊/拉人时的多选下拉数据源（输入即搜）。空关键词返回空列表。
+
+```json
+{
+  "code": 0,
+  "message": "success",
+  "data": [
+    { "id": 2, "username": "buyer", "nickname": "体验买家" }
+  ]
+}
+```
+
+### 8.6 群聊成员管理
+
+`POST /chat/sessions/:id/members`（拉人）
+
+```json
+{ "usernames": ["buyer", "seller"] }
+```
+
+**任意群成员**都可拉人（重复拉已入群成员幂等跳过；用户不存在 `4603`；单聊调用返回 `1001`）。
+
+`DELETE /chat/sessions/:id/members`（踢人）
+
+```json
+{ "usernames": ["buyer"] }
+```
+
+**仅群创建人**可踢人（非创建人返回 `4602`；不能移出创建人本人 `1001`）。被踢成员立即失去会话访问权（`4602`），不再收到该群消息。
+
+### 8.7 WebSocket 实时收发
+
+`GET /api/v1/chat/ws?token=<access_token>`
+
+浏览器 WebSocket 无法自定义请求头，令牌经 **query 的 token 参数**（或 `access_token` cookie）传递。连接建立后：
+
+- **上行**（客户端 → 服务端）：`{"session_id": 1, "type": 1, "content": "你好"}`（type 2 时 content 为图片 URL）
+- **下行**（服务端 → 客户端）：
+  - `{"type": "message", "data": {消息对象}}`：会话内实时消息（发送者本人也会收到回显），其他会话的消息需刷新会话列表
+  - `{"type": "error", "msg": "..."}`：发送失败提示（非会话成员/会话不存在等）
+
+同一用户重复连接时旧连接自动断开（顶替）；断线由客户端自行重连。消息服务端实时入库，可通过 8.4 拉取历史。
+
+## 9. 参数校验
 
 参数缺失或非法统一返回 `1001`，`message` 带字段名与原因，便于 APP 端定位：
 
@@ -643,7 +979,7 @@ curl -X POST http://<host>:8080/api/v1/upload/image \
 }
 ```
 
-## 8. APP 端对接建议
+## 10. APP 端对接建议
 
 1. 登录成功后保存 `access_token` 与 `refresh_token`，所有受保护接口统一携带 `Authorization: Bearer <token>`
 2. 每次请求检查响应头 `X-New-Access-Token`：存在则替换本地保存的 `access_token`（滑动续期）
@@ -651,3 +987,5 @@ curl -X POST http://<host>:8080/api/v1/upload/image \
 4. 业务错误以响应体 `code` 为准判断，HTTP 状态码仅作辅助（100x 与 4xx/5xx 对应）
 5. 商城首页：先调 6.1 取轮播图（每次随机 5 张），再调 6.2 取瀑布流推荐（`seed` 约定见 6.2）
 6. 商品浏览/详情、首页轮播图/瀑布流等商城接口均需登录（携带 `Authorization: Bearer` 头即可）；跳转页 `/p/:id` 需登录且支持 cookie 携带令牌；商家后台接口单独见 `docs/api-mgmt.md`
+7. 下单流程：先维护收货地址（7.2-7.6）→ 加购（7.7）→ 购物车勾选下单（7.11）→ 调 7.12 支付进入「待发货」；商家后台发货后「待收货」，收货后调 7.15 确认收货
+8. 聊天：`ws://<host>/api/v1/chat/ws?token=<access_token>` 建立连接，按 8.1 创建会话（单聊会话唯一），见第 8 章

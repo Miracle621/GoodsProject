@@ -54,6 +54,25 @@ export struct GoodsDetailPage {
     return []
   }
 
+  /**
+   * 拼接规格选择文本（对齐购物车接口 spec_text 格式，如 "颜色:黑色;容量:256G"）
+   * 仅拼接已选中（specSelection[i] != -1）的规格组；未选任何规格时返回空串（接口允许）
+   */
+  buildSpecText(): string {
+    const current = this.goods.currentGoods
+    if (!current || current.specs.length === 0) {
+      return ''
+    }
+    const parts: string[] = []
+    for (let i = 0; i < current.specs.length; i++) {
+      const index = this.specSelection[i]
+      if (index !== undefined && index >= 0 && index < current.specs[i].values.length) {
+        parts.push(`${current.specs[i].name}:${current.specs[i].values[index]}`)
+      }
+    }
+    return parts.join(';')
+  }
+
   build() {
     NavDestination() {
       Column() {
@@ -306,8 +325,13 @@ export struct GoodsDetailPage {
         .fontWeight(500)
         .backgroundColor('#E84E4E')
         .onClick(() => {
-          this.cart.addGoods(this.goods.currentGoods!)
-          this.showCartSheet = true
+          // 走服务端加购：同商品同规格自动合并；成功后打开半屏购物车展示最新列表
+          this.cart.addGoods(this.goods.currentGoods!.id, this.buildSpecText(), 1).then(() => {
+            this.showCartSheet = true
+          }).catch((err: Error) => {
+            // 失败原因（如 4001 商品已下架）由 ViewModel 写入 errorMsg，这里 toast 提示
+            this.getUIContext().getPromptAction().showToast({ message: err.message })
+          })
         })
 
       Button('立即购买')

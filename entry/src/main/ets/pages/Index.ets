@@ -5,6 +5,7 @@ import { ProfilePage } from '../view/ProfilePage';
 import { GoodsDetailPage } from '../view/GoodsDetailPage';
 import { HomeViewModel } from '../viewmodel/HomeViewModel';
 import { CartViewModel } from '../viewmodel/CartViewModel';
+import { CartPage } from '../view/CartPage';
 import { SymbolGlyphModifier } from '@ohos.arkui.modifier';
 import { SettingPage } from '../view/SettingPage';
 import { AuthViewModel } from '../viewmodel/AuthViewModel';
@@ -56,6 +57,8 @@ struct Index {
     registerSessionExpiredHandler(() => {
       this.MainAuthModel.isLogin = false
       this.MainAuthModel.currentUser = undefined
+      // 会话过期：清空购物车内存列表（服务端购物车数据不动，重新登录后拉取）
+      this.MainCartModel.clear()
       this.getUIContext().getPromptAction().showToast({ message: '登录已过期，请重新登录' })
       this.pushLoginPage()
     })
@@ -92,7 +95,15 @@ struct Index {
             } else if (item.id === 2) {
               DiscoverPage({ feed: this.MainFeedModel, navStack: this.navStack, auth: this.MainAuthModel })
             } else if (item.id === 3) {
-              Text(item.name + " 尚未开发")
+              // 购物车 Tab：共享 MainCartModel 与 MainGoodsModel，空态「去逛逛」切回首页
+              CartPage({
+                cart: this.MainCartModel,
+                goods: this.MainGoodsModel,
+                navStack: this.navStack,
+                onGoHome: () => {
+                  this.CurrentTabIndex = 0
+                }
+              })
             } else if (item.id === 4) {
               ProfilePage({ home: this.MainMineModel, authViewModel: this.MainAuthModel, navStack: this.navStack })
             }
@@ -101,9 +112,9 @@ struct Index {
         })
       }
       .divider({ strokeWidth: 1 })
-      // 未登录点击「首页」/「发现」Tab：回退到原 Tab 并直接跳转登录页（两模块均需登录）
+      // 未登录点击「首页」/「发现」/「购物车」Tab：回退到原 Tab 并直接跳转登录页（均需登录）
       .onChange((index: number) => {
-        if ((index === 0 || index === 2) && !this.MainAuthModel.isLogin) {
+        if ((index === 0 || index === 2 || index === 3) && !this.MainAuthModel.isLogin) {
           this.CurrentTabIndex = this.lastTabIndex
           this.pushLoginPage()
           return
@@ -122,7 +133,7 @@ struct Index {
   @Builder
   PageMap(name: string) {
     if (name === 'SettingPage') {
-      SettingPage({ navStack: this.navStack, Auth: this.MainAuthModel })
+      SettingPage({ navStack: this.navStack, Auth: this.MainAuthModel, cart: this.MainCartModel })
     } else if (name === 'AboutPage') {
       AboutPage()
     } else if (name === 'LoginPage') {
@@ -132,6 +143,7 @@ struct Index {
         // 登录成功回调：开屏未登录时首页跳过了自动加载，登录后在这里触发加载
         onLoginSuccess: () => {
           this.MainGoodsModel.loadFirstPage()
+          this.MainCartModel.loadCart()
         },
         // 未登录点返回：跳转到「我的」Tab（首次开屏放弃登录，或任意未登录场景返回）
         onLoginCancel: () => {
@@ -153,6 +165,24 @@ struct Index {
 
   @Builder
   TabItem(item: TabItem) {
+    // 购物车 Tab：件数大于 0 时套 Badge 角标（实时显示全部商品件数）
+    if (item.id === 3 && this.MainCartModel.totalCount > 0) {
+      Badge({
+        count: this.MainCartModel.totalCount,
+        maxCount: 99,
+        style: { color: '#E84E4E', fontSize: 10, fontWeight: 500 }
+      }) {
+        this.TabIcon(item)
+      }
+      .margin({ left: 20, bottom: 34 })
+    } else {
+      this.TabIcon(item)
+    }
+  }
+
+  // Tab 图标 + 名称（角标内外共用同一份内容）
+  @Builder
+  TabIcon(item: TabItem) {
     Column() {
       SymbolGlyph()
         .attributeModifier(
