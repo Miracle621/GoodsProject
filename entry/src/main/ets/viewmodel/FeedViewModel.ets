@@ -14,6 +14,10 @@ export class FeedViewModel {
   @Trace commentLoading: boolean = false // 首屏加载（含下拉刷新）
   @Trace commentLoadingMore: boolean = false // 分页加载
   @Trace commentPublishing: boolean = false // 发表中，防连点
+  // 评论代际号：切换帖子时递增，丢弃过期帖子在途的分页/加载响应（防跨帖串数据）
+  private commentSeq: number = 0
+  // 当前评论所属帖子 ID：publishComment 追加时校验，防止评论进错列表
+  private commentPostId: number = 0
   @Trace posts: FeedPost[] = []
   @Trace page: number = 1 // 当前已加载页码
   @Trace hasMore: boolean = true //  是否还有下一页
@@ -48,19 +52,26 @@ export class FeedViewModel {
   }
 
   // 上滑加载更多评论：防重入 + hasMore 兜底（骨架仿 loadMore）
+  // 代际校验：在途请求返回时若已切换帖子（commentSeq 已变），丢弃响应不追加
   loadMoreComments(postId: number): void {
     if (!this.commentHasMore || this.commentLoading || this.commentLoadingMore) {
       return
     }
+    const mySeq: number = this.commentSeq
     this.commentLoadingMore = true
     FeedRepository.getComments(postId, this.commentPage + 1, FeedViewModel.PAGE_SIZE)
       .then((page: FeedCommentPage) => {
+        if (mySeq !== this.commentSeq) {
+          return
+        }
         this.comments = this.comments.concat(page.items) // 追加，勿覆盖
         this.commentPage = page.page
         this.commentHasMore = page.hasMore
       })
       .catch((err: Error) => {
-        this.errorMsg = err.message
+        if (mySeq === this.commentSeq) {
+          this.errorMsg = err.message
+        }
       })
       .finally(() => {
         this.commentLoadingMore = false
@@ -113,6 +124,7 @@ export class FeedViewModel {
   }
 
   // 发表评论：成功后追加到列表尾部（服务端时间正序）+ 同步动态评论数（@Trace 联动列表卡片）
+  // 追加前校验当前评论列表仍属于该帖子，发表请求在途时切走不污染新帖子的列表
   publishComment(post: FeedPost, content: string): Promise<boolean> {
     if (this.commentPublishing) {
       return Promise.resolve(false)
@@ -120,7 +132,9 @@ export class FeedViewModel {
     this.commentPublishing = true
     return FeedRepository.addComment(post.id, content)
       .then((comment: FeedComment) => {
-        this.comments = this.comments.concat([comment])
+        if (this.commentPostId === post.id) {
+          this.comments = this.comments.concat([comment])
+        }
         post.commentCount += 1
         return true
       })
@@ -134,22 +148,29 @@ export class FeedViewModel {
   }
 
   // 首屏 / 刷新：重置到第 1 页（切换帖子时 comments 被整体覆盖，天然清理旧数据）
+  // 每次调用递增代际号：切换帖子时新请求接管，旧帖子在途响应全部作废
   loadComments(postId: number): void {
-    if (this.commentLoading) {
-      return
-    }
+    const mySeq: number = ++this.commentSeq
+    this.commentPostId = postId
     this.commentLoading = true
     FeedRepository.getComments(postId, 1, FeedViewModel.PAGE_SIZE)
       .then((page: FeedCommentPage) => {
+        if (mySeq !== this.commentSeq) {
+          return
+        }
         this.comments = page.items
         this.commentPage = page.page
         this.commentHasMore = page.hasMore
       })
       .catch((err: Error) => {
-        this.errorMsg = err.message
+        if (mySeq === this.commentSeq) {
+          this.errorMsg = err.message
+        }
       })
       .finally(() => {
-        this.commentLoading = false
+        if (mySeq === this.commentSeq) {
+          this.commentLoading = false
+        }
       })
   }
 
