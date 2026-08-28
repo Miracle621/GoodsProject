@@ -75,6 +75,9 @@ struct Index {
       // 会话过期：同步清空地址与订单内存数据（服务端不动，重新登录后拉取）
       this.MainAddressModel.clear()
       this.MainOrderModel.clear()
+      // 会话过期：同步清空首页与发现页内存数据（服务端不动，重新登录后拉取）
+      this.MainGoodsModel.clear()
+      this.MainFeedModel.clear()
       this.getUIContext().getPromptAction().showToast({ message: '登录已过期，请重新登录' })
       this.pushLoginPage()
     })
@@ -149,7 +152,14 @@ struct Index {
   @Builder
   PageMap(name: string) {
     if (name === 'SettingPage') {
-      SettingPage({ navStack: this.navStack, Auth: this.MainAuthModel, cart: this.MainCartModel })
+      SettingPage({
+        navStack: this.navStack,
+        Auth: this.MainAuthModel,
+        cart: this.MainCartModel,
+        feed: this.MainFeedModel,
+        goods: this.MainGoodsModel,
+        order: this.MainOrderModel
+      })
     } else if (name === 'AboutPage') {
       AboutPage()
 } else if (name === 'HistoryPage') {

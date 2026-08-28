@@ -2,12 +2,19 @@ import { SettingListModel } from '../model/MineModel';
 import { MineViewModel } from '../viewmodel/MineViewModel';
 import { AuthViewModel } from '../viewmodel/AuthViewModel';
 import { CartViewModel } from '../viewmodel/CartViewModel';
+import { FeedViewModel } from '../viewmodel/FeedViewModel';
+import { HomeViewModel } from '../viewmodel/HomeViewModel';
+import { OrderViewModel } from '../viewmodel/OrderViewModel';
 
 @ComponentV2
 export struct SettingPage {
   @Param SettingList: MineViewModel = new MineViewModel()
   @Param Auth: AuthViewModel = new AuthViewModel()
   @Param cart: CartViewModel = new CartViewModel()
+  // 登出时同步清空共享内存数据（服务端不动），避免换账号后残留上一账号缓存
+  @Param feed: FeedViewModel = new FeedViewModel()
+  @Param goods: HomeViewModel = new HomeViewModel()
+  @Param order: OrderViewModel = new OrderViewModel()
   @Param navStack: NavPathStack = new NavPathStack()
 
   build() {
@@ -97,9 +104,12 @@ export struct SettingPage {
         value: '退出登录', fontColor: Color.Red, action: () => {
           this.navStack.pop()
           this.Auth.logout()
-          // 清空购物车内存列表：购物车数据存于服务端且按用户隔离，
-          // 退出后清掉避免残留上一账号的条目，下次登录会重新拉取
+          // 清空各模块内存列表：数据存于服务端且按用户隔离，
+          // 退出后清掉避免残留上一账号的数据，下次登录会重新拉取
           this.cart.clear()
+          this.feed.clear()
+          this.goods.clear()
+          this.order.clear()
           this.getUIContext().getPromptAction().showToast({ message: '已退出登录' })
         }
       }

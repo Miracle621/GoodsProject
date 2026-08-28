@@ -118,4 +118,21 @@ export class HomeViewModel {
       return goods
     })
   }
+
+  /**
+   * 清空内存数据（登出 / 会话过期时调用，服务端数据不动，下次登录重新拉取）
+   * 避免换账号后首页残留上一账号的轮播/分类/商品列表
+   */
+  clear(): void {
+    this.goods = []
+    this.categories = []
+    this.banner = []
+    this.currentGoods = null
+    this.page = 1
+    this.hasMore = true
+    this.loading = false
+    this.loadingMore = false
+    this.seed = ''
+    this.errorMsg = ''
+  }
 }

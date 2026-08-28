@@ -187,4 +187,26 @@ export class FeedViewModel {
       return false
     })
   }
+
+  /**
+   * 清空内存数据（登出 / 会话过期时调用，服务端数据不动，下次登录重新拉取）
+   * 不清空会导致换账号后残留上一账号缓存的时间线（DiscoverPage 只在列表为空时补加载）
+   */
+  clear(): void {
+    this.posts = []
+    this.currentPost = undefined
+    this.page = 1
+    this.hasMore = true
+    this.loading = false
+    this.loadingMore = false
+    this.comments = []
+    this.commentPage = 0
+    this.commentHasMore = true
+    this.commentLoading = false
+    this.commentLoadingMore = false
+    this.commentPublishing = false
+    this.commentSeq = 0
+    this.commentPostId = 0
+    this.errorMsg = ''
+  }
 }
