@@ -54,7 +54,7 @@ export struct CategoryPage {
                   this.categoryVM.select(index)
                 })
               }
-            }, (item: CategoryModel) => item.id)
+            }, (item: CategoryModel) => item.id.toString())
           }
           .width('100%')
           .height('100%')
@@ -97,7 +97,7 @@ export struct CategoryPage {
                   GridItem() {
                     this.productCard(product, index)
                   }
-                }, (product: GoodsModel) => product.id)
+                }, (product: GoodsModel) => product.id.toString())
               }
               .columnsTemplate('1fr 1fr')
               .rowsGap(12)

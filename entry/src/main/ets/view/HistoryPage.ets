@@ -42,7 +42,7 @@ export struct HistoryPage {
             }
             .backgroundColor($r('sys.color.ohos_id_color_card_bg'))
             .borderRadius(14)
-          }, (item: HistoryItemModel) => item.id)
+          }, (item: HistoryItemModel) => item.id.toString())
         }
         .width('100%')
         .height('100%')
