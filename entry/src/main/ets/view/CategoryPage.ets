@@ -4,6 +4,8 @@ import { HomeViewModel } from '../viewmodel/HomeViewModel'
 import { CategoryViewModel } from '../viewmodel/CategoryViewModel'
 import { resolveUrl } from '../common/ApiConfig'
 
+const Bg_color: ResourceColor[] = ['#4A90D9', '#E84E4E', '#34B7A7']
+
 /**
  * 分类 Tab
  *
@@ -144,7 +146,7 @@ export struct CategoryPage {
         .width('100%')
         .aspectRatio(1)
         .borderRadius(8)
-        .backgroundColor(['#4A90D9', '#E84E4E', '#34B7A7'][index % 3])
+        .backgroundColor(Bg_color[index % 3])
       }
 
       Column() {

@@ -3,6 +3,8 @@ import { HistoryViewModel } from '../viewmodel/HistoryViewModel'
 import { HomeViewModel } from '../viewmodel/HomeViewModel'
 import { resolveUrl } from '../common/ApiConfig'
 
+const Bg_color: ResourceColor[] = ['#4A90D9', '#E84E4E', '#34B7A7']
+
 /**
  * 历史浏览页
  *
@@ -74,7 +76,7 @@ export struct HistoryPage {
           .width(64)
           .height(64)
           .borderRadius(12)
-          .backgroundColor(['#4A90D9', '#E84E4E', '#34B7A7'][index % 3])
+          .backgroundColor(Bg_color[index % 3])
         }
       }
       .width(64)
