@@ -5,6 +5,8 @@ import { GoodsSpec } from '../model/GoodsModel'
 import { CartSheet } from './CartSheet'
 import { RefreshContainer } from '../components/RefreshContainer'
 import { resolveUrl } from '../common/ApiConfig'
+import { HistoryItemModel } from '../model/HistoryItemModel'
+import { addHistoryItem } from '../repository/HistoryRepository'
 
 /**
  * 商品详情页（全局唯一模板页）
@@ -44,6 +46,18 @@ export struct GoodsDetailPage {
     // 进入页面时按当前商品的规格组数量初始化选择状态
     const count = this.goods.currentGoods ? this.goods.currentGoods.specs.length : 0
     this.specSelection = new Array(count).fill(-1)
+// 写入本地历史浏览记录（后端无浏览记录接口，保存在本机）
+      const current = this.goods.currentGoods
+      if (current) {
+        addHistoryItem(new HistoryItemModel(
+          Date.now(),
+          current.id,
+          current.name,
+          current.cover,
+          current.price,
+          new Date().toISOString()
+        ))
+      }
   }
 
   // 打开规格选择半屏：按模式重置规格/数量，再显示半屏

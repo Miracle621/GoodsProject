@@ -1,6 +1,7 @@
 import { AboutPage } from '../view/AboutPage';
 import { HomePage } from '../view/HomePage';
 import { CategoryPage } from '../view/CategoryPage';
+import { HistoryPage } from '../view/HistoryPage';
 import { LoginPage } from '../view/LoginPage';
 import { ProfilePage } from '../view/ProfilePage';
 import { GoodsDetailPage } from '../view/GoodsDetailPage';
@@ -151,6 +152,8 @@ struct Index {
       SettingPage({ navStack: this.navStack, Auth: this.MainAuthModel, cart: this.MainCartModel })
     } else if (name === 'AboutPage') {
       AboutPage()
+} else if (name === 'HistoryPage') {
+        HistoryPage({ navStack: this.navStack, goods: this.MainGoodsModel })
     } else if (name === 'LoginPage') {
       LoginPage({
         authViewModel: this.MainAuthModel,
