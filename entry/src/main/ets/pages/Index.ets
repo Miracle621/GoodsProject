@@ -1,5 +1,6 @@
 import { AboutPage } from '../view/AboutPage';
 import { HomePage } from '../view/HomePage';
+import { CategoryPage } from '../view/CategoryPage';
 import { LoginPage } from '../view/LoginPage';
 import { ProfilePage } from '../view/ProfilePage';
 import { GoodsDetailPage } from '../view/GoodsDetailPage';
@@ -105,7 +106,7 @@ struct Index {
               // 首页：共享 MainGoodsModel 数据源，并传入全局路由栈用于跳转详情页
               HomePage({ viewmodel: this.MainGoodsModel, navStack: this.navStack })
             } else if (item.id === 1) {
-              Text(item.name + " 尚未开发")
+              CategoryPage({ navStack: this.navStack, goods: this.MainGoodsModel })
             } else if (item.id === 2) {
               DiscoverPage({ feed: this.MainFeedModel, navStack: this.navStack, auth: this.MainAuthModel })
             } else if (item.id === 3) {
@@ -196,19 +197,24 @@ struct Index {
 
   @Builder
   TabItem(item: TabItem) {
-    // 购物车 Tab：件数大于 0 时套 Badge 角标（实时显示全部商品件数）
-    if (item.id === 3 && this.MainCartModel.totalCount > 0) {
-      Badge({
-        count: this.MainCartModel.totalCount,
-        maxCount: 99,
-        style: { color: '#E84E4E', fontSize: 10, fontWeight: 500 }
-      }) {
-        this.TabIcon(item)
-      }
-      .margin({ left: 20, bottom: 34 })
-    } else {
+    // 固定尺寸容器居中承载图标：角标以绝对定位叠加在图标右上角，不参与布局，图标位置恒定不位移
+    Stack({ alignContent: Alignment.Center }) {
       this.TabIcon(item)
+      // 购物车 Tab：件数大于 0 时在图标右上角显示角标（实时显示全部商品件数）
+      if (item.id === 3 && this.MainCartModel.totalCount > 0) {
+        Text(this.MainCartModel.totalCount > 99 ? '99+' : `${this.MainCartModel.totalCount}`)
+          .fontSize(10)
+          .fontColor(Color.White)
+          .backgroundColor('#E84E4E')
+          .borderRadius(9)
+          .constraintSize({ minHeight: 18, minWidth: 18 })
+          .textAlign(TextAlign.Center)
+          .padding({ left: 4, right: 4, top: 3, bottom: 3 })
+          .position({ x: 42, y: 2 })
+      }
     }
+    .width(64)
+    .height(52)
   }
 
   // Tab 图标 + 名称（角标内外共用同一份内容）

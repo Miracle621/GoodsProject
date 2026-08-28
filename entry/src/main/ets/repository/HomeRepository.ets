@@ -125,6 +125,35 @@ export class HomeRepository {
       })
     })
   }
+// GET /shop/products?category_id=&page=&size=&sort= —— 分类页商品浏览
+  // categoryId 传 0 或负数时查全部；sort 支持 newest/sales/price_asc/price_desc
+  static getProductsByCategory(categoryId: number, page: number, size: number,
+    sort: string = 'newest'): Promise<GoodsPage> {
+    const query: string = `page=${page}&size=${size}&sort=${sort}${categoryId > 0 ? `&category_id=${categoryId}` : ''}`
+    return new Promise((res, rej) => {
+      httpClient.authRequest(
+        `${BASE_URL}/shop/products?${query}`,
+        {
+          method: http.RequestMethod.GET,
+          header: { 'Content-type': 'application/json' }
+        }
+      ).then((response: http.HttpResponse) => {
+        const root: object = JSON.parse(response.result as string)
+        const code: number = HomeRepository.readNumber(root, 'code')
+        const errormsg: string = HomeRepository.readString(root, 'message')
+
+        if (code === 0) {
+          const data = (root as Record<string, object>)['data'] as object
+          res(HomeRepository.parseGoodsPage(data))
+        } else {
+          rej(new Error(errormsg))
+        }
+      }).catch((err: Error) => {
+        console.error(`[Home] getProductsByCategory failed: ${err.message}`)
+        rej(new Error('网络异常，请稍后重试'))
+      })
+    })
+  }
 
   // GET /shop/products/:id —— 商品详情（每次成功调用浏览量 +1，详情页兜底用）
   // 商品不存在或已下架返回 4001
