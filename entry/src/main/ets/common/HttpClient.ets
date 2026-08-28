@@ -131,9 +131,16 @@ export class HttpClient {
         setAccessToken(newToken)
       }
 
-      // 4. 登录态失效（1002）且未重试过 → 刷新后重放原请求
-      if (parseCode(response.result) === HttpClient.TOKEN_INVALID_CODE && !retried) {
-        return this.refreshAndRetry(url, config)
+      // 4. 登录态失效（1002）：
+      //    - 未重试过 → 刷新后重放原请求
+      //    - 已重试过仍 1002 → 新 access_token 同样失效（如账号被封/令牌被吊销），
+      //      清令牌 + 通知 UI 跳登录页，拒绝本次请求，避免用户卡在「假登录」态
+      if (parseCode(response.result) === HttpClient.TOKEN_INVALID_CODE) {
+        if (!retried) {
+          return this.refreshAndRetry(url, config)
+        }
+        this.expireSession()
+        return Promise.reject(new SessionExpiredError('登录已过期'))
       }
       return response
     })
