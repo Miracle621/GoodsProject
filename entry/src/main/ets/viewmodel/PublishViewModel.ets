@@ -1,7 +1,7 @@
 import { photoAccessHelper } from '@kit.MediaLibraryKit'
 import { FeedPost } from '../model/FeedModel'
 import { FeedRepository } from '../repository/FeedRepository'
-import { fileIo } from '@kit.CoreFileKit'
+import { readImageData } from '../common/ImageFile'
 
 @ObservedV2
 export class PublishViewModel {
@@ -52,7 +52,7 @@ export class PublishViewModel {
         (chain: Promise<void>, uri: string, index: number) => {
           return chain.then(async () => {
             this.progress = `上传中 ${index + 1}/${this.selectedImages.length}`
-            const data = this.readImageData(uri)
+            const data: ArrayBuffer = await readImageData(uri)
             const fileName = uri.substring(uri.lastIndexOf('/') + 1)
             urls.push(await FeedRepository.uploadImage(data, fileName))
           })
@@ -73,17 +73,5 @@ export class PublishViewModel {
           this.publishing = false
         })
     })
-  }
-
-  private readImageData(uri: string): ArrayBuffer {
-    const file = fileIo.openSync(uri, fileIo.OpenMode.READ_ONLY)
-    try {
-      const stat = fileIo.statSync(file.fd)
-      const buffer = new ArrayBuffer(stat.size)
-      fileIo.readSync(file.fd, buffer)
-      return buffer
-    } finally {
-      fileIo.closeSync(file)
-    }
   }
 }

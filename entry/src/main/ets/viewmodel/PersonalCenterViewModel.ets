@@ -1,6 +1,6 @@
 import { AuthViewModel } from './AuthViewModel'
 import { photoAccessHelper } from '@kit.MediaLibraryKit'
-import { fileIo } from '@kit.CoreFileKit'
+import { readImageData } from '../common/ImageFile'
 
 /**
  * 个人中心视图模型
@@ -35,7 +35,7 @@ export class PersonalCenterViewModel {
         return false
       }
       const uri = res.photoUris[0]
-      const data = this.readImagedata(uri)
+      const data: ArrayBuffer = await readImageData(uri)
       const fileName = uri.substring(uri.lastIndexOf('/') + 1)
       return await auth.uploadAvatar(data, fileName)
     } finally {
@@ -52,18 +52,5 @@ export class PersonalCenterViewModel {
    */
   updateNickname(auth: AuthViewModel, newName: string): Promise<boolean> {
     return auth.updateNickname(newName)
-  }
-
-  // 通过 file URI 读取图片为 ArrayBuffer
-  private readImagedata(uri: string): ArrayBuffer {
-    const file = fileIo.openSync(uri, fileIo.OpenMode.READ_ONLY)
-    try {
-      const stat = fileIo.statSync(file.fd)
-      const buffer = new ArrayBuffer(stat.size)
-      fileIo.readSync(file.fd, buffer)
-      return buffer
-    } finally {
-      fileIo.closeSync(file)
-    }
   }
 }

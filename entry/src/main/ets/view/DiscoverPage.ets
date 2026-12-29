@@ -45,23 +45,25 @@ export struct DiscoverPage {
             .justifyContent(FlexAlign.Center)
           } else {
             List() {
-              ForEach(this.feed.posts, (post: FeedPost) => {
-                ListItem() {
-                  PostCard({
-                    post: post,
-                    onToggleLike: (p: FeedPost) => {
-                      this.feed.toggleLike(p)
-                    },
-                    onCommentClick: () => {
-                      this.openDetail(post)
-                    },
-                    onCardClick: () => {
-                      this.openDetail(post)
-                    }
-
-                  })
-                }
-              }, (post: FeedPost) => post.id.toString()) // 稳定 key
+              Repeat<FeedPost>(this.feed.posts)
+                .each((row: RepeatItem<FeedPost>) => {
+                  ListItem() {
+                    PostCard({
+                      post: row.item,
+                      onToggleLike: (p: FeedPost) => {
+                        this.feed.toggleLike(p)
+                      },
+                      onCommentClick: () => {
+                        this.openDetail(row.item)
+                      },
+                      onCardClick: () => {
+                        this.openDetail(row.item)
+                      }
+                    })
+                  }
+                })
+                .key((post: FeedPost) => post.id.toString())
+                .virtualScroll()
             }
             .onReachEnd(() => {
               this.feed.loadMore()
